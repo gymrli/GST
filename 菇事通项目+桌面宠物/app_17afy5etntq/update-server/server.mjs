@@ -28,7 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { loadOrCreateSecretKey, authMiddleware } from './auth.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = 8000;
+const PORT = Number(process.env.UPDATE_SERVER_PORT) || 8000;
 const HOST = '0.0.0.0'; // 监听所有网络接口
 // 打包模式下从环境变量读取 Web 根目录（指向 %APPDATA%/菇事通/ 共享目录）
 // 开发模式下回退到脚本同级的 www 目录
@@ -112,8 +112,9 @@ const server = http.createServer(async (req, res) => {
 
   // CORS 支持：允许网页端跨域请求
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, PUT, DELETE, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Authorization');
+  // 仅保留实际使用的 GET/HEAD/POST/OPTIONS（原 PUT/DELETE 无对应路由，放宽无收益）
+  res.setHeader('Access-Control-Allow-Methods', 'GET, HEAD, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Range, Authorization, x-app-key, x-session-token');
 
   // 处理 CORS 预检请求
   if (method === 'OPTIONS') {
@@ -184,8 +185,9 @@ const server = http.createServer(async (req, res) => {
   const normalizedPath = path.normalize(decodedPath).replace(/^(\.\.[/\\])+/, '');
   const filePath = path.join(WEB_ROOT, normalizedPath);
 
-  // 确保文件路径在 Web 根目录内
-  if (!filePath.startsWith(WEB_ROOT)) {
+  // 确保文件路径在 Web 根目录内（用 path.relative 判断，避免前缀相同的兄弟目录绕过）
+  const relativeToRoot = path.relative(WEB_ROOT, filePath);
+  if (relativeToRoot.startsWith('..') || path.isAbsolute(relativeToRoot)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('403 Forbidden');
     return;
@@ -224,17 +226,19 @@ const server = http.createServer(async (req, res) => {
       if (fs.existsSync(indexFile)) {
         targetPath = indexFile;
       } else {
-        // 返回简单的目录列表
+        // 返回简单的目录列表（文件名与路径均做 HTML 转义，防止恶意文件名造成 XSS）
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
         const files = fs.readdirSync(filePath);
         const list = files
           .map((f) => {
             const fstat = fs.statSync(path.join(filePath, f));
             const size = fstat.isFile() ? ` (${(fstat.size / 1024 / 1024).toFixed(2)} MB)` : '/';
-            return `<li><a href="${path.posix.join(decodedPath, f)}">${f}</a>${size}</li>`;
+            const href = path.posix.join(decodedPath, encodeURIComponent(f));
+            return `<li><a href="${esc(href)}">${esc(f)}</a>${size}</li>`;
           })
           .join('\n');
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>目录列表</title><style>body{font-family:sans-serif;max-width:800px;margin:40px auto;padding:0 20px}li{padding:4px 0}a{color:#0066cc}</style></head><body><h1>目录: ${decodedPath}</h1><ul>${list}</ul></body></html>`);
+        res.end(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>目录列表</title><style>body{font-family:sans-serif;max-width:800px;margin:40px auto;padding:0 20px}li{padding:4px 0}a{color:#0066cc}</style></head><body><h1>目录: ${esc(decodedPath)}</h1><ul>${list}</ul></body></html>`);
         return;
       }
     }
@@ -257,14 +261,28 @@ const server = http.createServer(async (req, res) => {
 
     const mimeType = getMimeType(targetPath);
     const fileSize = stat.size;
+    // 安装包/差分块体积大且内容寻址不变，可短时缓存；版本清单保持 no-cache 以便及时获取更新
+    const targetExt = path.extname(targetPath).toLowerCase();
+    const cacheControl = (targetExt === '.exe' || targetExt === '.blockmap')
+      ? 'public, max-age=3600'
+      : 'no-cache';
 
     // 处理 Range 请求（支持断点续传，大文件下载必需）
     const rangeHeader = req.headers['range'];
     if (rangeHeader) {
       const match = /bytes=(\d*)-(\d*)/.exec(rangeHeader);
       if (match) {
-        let start = match[1] ? parseInt(match[1], 10) : 0;
-        let end = match[2] ? parseInt(match[2], 10) : fileSize - 1;
+        // 支持 bytes=start-end、bytes=start- 与 bytes=-suffix（末尾 N 字节）
+        let start;
+        let end;
+        if (!match[1] && match[2]) {
+          const suffix = parseInt(match[2], 10);
+          start = Math.max(0, fileSize - suffix);
+          end = fileSize - 1;
+        } else {
+          start = match[1] ? parseInt(match[1], 10) : 0;
+          end = match[2] ? parseInt(match[2], 10) : fileSize - 1;
+        }
 
         // 边界检查
         if (start >= fileSize || end >= fileSize || start > end) {
@@ -283,6 +301,7 @@ const server = http.createServer(async (req, res) => {
           'Accept-Ranges': 'bytes',
           'Content-Length': chunkSize,
           'Content-Type': mimeType,
+          'Cache-Control': cacheControl,
         });
 
         if (method === 'HEAD') {
@@ -304,7 +323,7 @@ const server = http.createServer(async (req, res) => {
       'Content-Type': mimeType,
       'Content-Length': fileSize,
       'Accept-Ranges': 'bytes',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': cacheControl,
     });
 
     if (method === 'HEAD') {
@@ -355,9 +374,9 @@ server.listen(PORT, HOST, () => {
   console.log('╠══════════════════════════════════════════════════╣');
   console.log(`║  监听地址: http://${HOST}:${PORT}                    ║`);
   console.log(`║  Web根目录: ${WEB_ROOT.padEnd(38).substring(0, 38)}║`);
-  console.log('║  更新清单: http://localhost:8000/updates/         ║');
-  console.log('║  API健康检查: http://localhost:8000/api/health    ║');
-  console.log('║  API统计: http://localhost:8000/api/stats         ║');
+  console.log(`║  更新清单: http://localhost:${PORT}/updates/         ║`);
+  console.log(`║  API健康检查: http://localhost:${PORT}/api/health    ║`);
+  console.log(`║  API统计: http://localhost:${PORT}/api/stats         ║`);
   console.log('║                                                  ║');
   console.log('║  按 Ctrl+C 停止服务器                             ║');
   console.log('╚══════════════════════════════════════════════════╝');

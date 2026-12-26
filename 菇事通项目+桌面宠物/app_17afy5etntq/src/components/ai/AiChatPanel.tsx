@@ -33,6 +33,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -604,13 +605,20 @@ export default function AiChatPanel({ className, compact = false }: AiChatPanelP
     setActiveConvId(id);
   };
 
-  const deleteConversation = (id: string, event?: ReactMouseEvent) => {
+  const deleteConversation = async (id: string, event?: ReactMouseEvent) => {
     event?.stopPropagation();
     if (sending && activeConvId === id) {
       toast.info('当前对话正在生成回复，请先停止后再删除');
       return;
     }
-    if (!window.confirm('确定删除这个对话吗？删除后无法恢复。')) return;
+    const ok = await confirmAction({
+      title: '删除对话',
+      description: '确定删除这个对话吗？',
+      impact: '删除后无法恢复。',
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!ok) return;
     const next = conversationsRef.current.filter((c) => c.id !== id);
     conversationsRef.current = next;
     setConversations(next);
@@ -620,7 +628,7 @@ export default function AiChatPanel({ className, compact = false }: AiChatPanelP
   };
 
   /** 一键清空本机全部对话记录（不影响模型与密钥配置） */
-  const clearAllConversations = () => {
+  const clearAllConversations = async () => {
     if (sending) {
       toast.info('正在生成回复，请先停止或等待完成');
       return;
@@ -629,7 +637,14 @@ export default function AiChatPanel({ className, compact = false }: AiChatPanelP
       toast.info('当前没有对话记录');
       return;
     }
-    if (!window.confirm('确定清空本机保存的全部对话记录吗？清空后无法恢复（模型配置与密钥不受影响）。')) return;
+    const ok = await confirmAction({
+      title: '清空对话记录',
+      description: '确定清空本机保存的全部对话记录吗？',
+      impact: '清空后无法恢复（模型配置与密钥不受影响）。',
+      confirmText: '清空',
+      danger: true,
+    });
+    if (!ok) return;
     conversationsRef.current = [];
     setConversations([]);
     setActiveConvId('');
@@ -772,7 +787,7 @@ export default function AiChatPanel({ className, compact = false }: AiChatPanelP
                   </div>
                   <button
                     type="button"
-                    onClick={(e) => deleteConversation(conv.id, e)}
+                    onClick={(e) => { void deleteConversation(conv.id, e); }}
                     className="rounded p-0.5 opacity-0 transition-opacity hover:bg-background hover:text-destructive group-hover:opacity-100"
                     title="删除对话"
                     aria-label="删除对话"
@@ -787,7 +802,7 @@ export default function AiChatPanel({ className, compact = false }: AiChatPanelP
             <p>对话记录只保存在本机，API 密钥已按登录账号加密保存。</p>
             <button
               type="button"
-              onClick={clearAllConversations}
+              onClick={() => { void clearAllConversations(); }}
               className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-[11px] text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="size-3" />

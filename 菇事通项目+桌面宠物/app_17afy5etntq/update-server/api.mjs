@@ -6,9 +6,10 @@
  *
  * 主要端点：
  *   POST /api/upload          — 单条数据上传
- *   POST /api/upload/batch    — 批量数据上传
- *   POST /api/logs            — 客户端日志上传
+ *   POST /api/upload/batch    — 批量数据上传（单事务）
+ *   POST /api/logs            — 客户端日志上传（按用户去重）
  *   POST /api/edit-record     — 编辑模块修改记录上传
+ *   POST /api/auth/token      — 启动口令换取短期 HMAC Token
  *   POST /api/auth/login      — 用户登录
  *   POST /api/auth/register   — 用户注册
  *   GET  /api/data            — 查询客户端数据（供管理看板使用）
@@ -21,6 +22,7 @@ import {
   getDb,
   isDbAvailable,
   insertClientData,
+  insertClientDataBatch,
   isDataHashExists,
   insertEditRecord,
   createUser,
@@ -28,11 +30,40 @@ import {
   queryClientData,
   getDbStats,
   insertOperationLog,
+  insertOperationLogBatch,
   queryOperationLogs,
 } from './db.mjs';
 import { issueToken, loadOrCreateSecretKey } from './auth.mjs';
 
 const _secretKey = loadOrCreateSecretKey();
+
+/**
+ * 启动口令（签发更新 Token 的唯一凭据）
+ *
+ * 2026-12-26 修复：此前 /api/auth/token 只校验「startupKey 是非空字符串」，
+ * 任意值都能换取 24h Token，与 Electron 侧 secrets.ts 的 STARTUP_SECRET 校验
+ * 完全脱节。现改为与部署方约定的口令做定长哈希比较（可用环境变量覆盖）。
+ */
+const EXPECTED_STARTUP_KEY = process.env.STARTUP_SECRET || '742540124';
+
+function isStartupKeyValid(input) {
+  if (typeof input !== 'string' || !input) return false;
+  const a = crypto.createHash('sha256').update(input).digest();
+  const b = crypto.createHash('sha256').update(EXPECTED_STARTUP_KEY).digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+/** 规整 URL 里逐页参数为安全整数（非法值交给 db 层回退默认值） */
+function parseLimitOffset(params, defaultLimit) {
+  const rawLimit = params.get('limit');
+  const rawOffset = params.get('offset');
+  const limit = rawLimit === null ? defaultLimit : parseInt(rawLimit, 10);
+  const offset = rawOffset === null ? 0 : parseInt(rawOffset, 10);
+  return {
+    limit: Number.isFinite(limit) && limit > 0 ? Math.min(limit, 1000) : defaultLimit,
+    offset: Number.isFinite(offset) && offset > 0 ? offset : 0,
+  };
+}
 
 /** 数据库不可用时返回 503 */
 function dbUnavailable(res) {
@@ -115,7 +146,7 @@ export async function handleApiRequest(req, res, urlObj) {
       const body = await parseBody(req);
       const { startupKey } = body;
 
-      if (!startupKey || typeof startupKey !== 'string') {
+      if (!isStartupKeyValid(startupKey)) {
         sendJson(res, 401, { success: false, error: 'invalid_startup_key' });
         return true;
       }
@@ -187,45 +218,37 @@ export async function handleApiRequest(req, res, urlObj) {
       }
 
       const clientIp = getClientIp(req);
-      let inserted = 0;
-      let duplicates = 0;
+      const batch = [];
       let errors = 0;
 
       for (const item of items) {
         try {
-          if (!item.data_type || item.payload === undefined) {
+          if (!item || !item.data_type || item.payload === undefined) {
             errors++;
             continue;
           }
           // user_id 以请求体为准，兼容 item 级别覆盖
-          const itemUserId = item.user_id ?? user_id ?? null;
-          const itemUsername = item.username ?? username ?? null;
-          const dataHash = computeHash(item.payload);
-          if (isDataHashExists(dataHash, itemUserId)) {
-            duplicates++;
-            continue;
-          }
-          insertClientData({
+          batch.push({
             client_id,
             client_ip: clientIp,
             upload_time: item.upload_time || now(),
             data_type: item.data_type,
             payload: typeof item.payload === 'string' ? item.payload : JSON.stringify(item.payload),
-            data_hash: dataHash,
-            user_id: itemUserId,
-            username: itemUsername,
+            data_hash: computeHash(item.payload),
+            user_id: item.user_id ?? user_id ?? null,
+            username: item.username ?? username ?? null,
           });
-          inserted++;
         } catch {
           errors++;
         }
       }
 
+      const { inserted, duplicates, errors: insertErrors } = insertClientDataBatch(batch);
       sendJson(res, 201, {
         success: true,
         inserted,
         duplicates,
-        errors,
+        errors: errors + insertErrors,
         total: items.length,
       });
       return true;
@@ -242,27 +265,28 @@ export async function handleApiRequest(req, res, urlObj) {
       }
 
       const clientIp = getClientIp(req);
-      let inserted = 0;
+      const batch = [];
 
       for (const log of logs) {
         try {
-          const dataHash = computeHash(log);
-          if (isDataHashExists(dataHash)) continue;
-          insertClientData({
+          if (!log || typeof log !== 'object') continue;
+          batch.push({
             client_id,
             client_ip: clientIp,
             upload_time: log.timestamp || now(),
             data_type: `log_${log.level || 'info'}`,
             payload: JSON.stringify(log),
-            data_hash: dataHash,
+            data_hash: computeHash(log),
+            // 修复：此前去重未区分用户，不同用户的同内容日志会被误判重复跳过
             user_id: log.user_id ?? user_id ?? null,
             username: log.username ?? username ?? null,
           });
-          inserted++;
         } catch { /* ignore individual log errors */ }
       }
 
-      sendJson(res, 201, { success: true, inserted, total: logs.length });
+      const { inserted, duplicates } = insertClientDataBatch(batch);
+
+      sendJson(res, 201, { success: true, inserted, duplicates, total: logs.length });
       return true;
     }
 
@@ -321,8 +345,12 @@ export async function handleApiRequest(req, res, urlObj) {
         return true;
       }
 
+      // 安全：注册接口不允许由请求体提升为管理员角色，仅接受白名单内的普通角色
+      const ALLOWED_REGISTER_ROLES = new Set(['operator', 'viewer', 'user']);
+      const safeRole = typeof role === 'string' && ALLOWED_REGISTER_ROLES.has(role) ? role : 'operator';
+
       try {
-        const id = createUser(username, password, { display_name, role, client_id });
+        const id = createUser(username, password, { display_name, role: safeRole, client_id });
         sendJson(res, 201, { success: true, id, message: '用户创建成功' });
       } catch (err) {
         if (err.message.includes('UNIQUE')) {
@@ -338,16 +366,19 @@ export async function handleApiRequest(req, res, urlObj) {
     // 传入 user_id 时严格按用户过滤（用户数据隔离）；不传则返回全量（仅管理用途）
     if (pathname === '/api/data' && method === 'GET') {
       const params = urlObj.searchParams;
+      const paging = parseLimitOffset(params, 100);
+      const rawUserId = params.get('user_id');
       const filters = {
         client_id: params.get('client_id') || undefined,
-        user_id: params.get('user_id') ? parseInt(params.get('user_id'), 10) : undefined,
+        user_id: rawUserId ? parseInt(rawUserId, 10) : undefined,
         username: params.get('username') || undefined,
         data_type: params.get('data_type') || undefined,
         start_date: params.get('start_date') || undefined,
         end_date: params.get('end_date') || undefined,
-        limit: parseInt(params.get('limit') || '100', 10),
-        offset: parseInt(params.get('offset') || '0', 10),
+        limit: paging.limit,
+        offset: paging.offset,
       };
+      if (filters.user_id !== undefined && !Number.isFinite(filters.user_id)) delete filters.user_id;
 
       const rows = queryClientData(filters);
 
@@ -403,45 +434,46 @@ export async function handleApiRequest(req, res, urlObj) {
       }
 
       const clientIp = getClientIp(req);
-      let inserted = 0;
+      const batch = [];
       let errors = 0;
 
       for (const log of logs) {
-        try {
-          if (!log.module || !log.action) { errors++; continue; }
-          insertOperationLog({
-            user_id: log.user_id ?? null,
-            username: log.username ?? null,
-            client_id: log.client_id ?? null,
-            module: log.module,
-            action: log.action,
-            target_type: log.target_type || null,
-            target_id: log.target_id || null,
-            detail: log.detail || null,
-            result: log.result || 'success',
-            error_msg: log.error_msg || null,
-            operation_time: log.operation_time || now(),
-            client_ip: clientIp,
-          });
-          inserted++;
-        } catch { errors++; }
+        if (!log || !log.module || !log.action) { errors++; continue; }
+        batch.push({
+          user_id: log.user_id ?? null,
+          username: log.username ?? null,
+          client_id: log.client_id ?? null,
+          module: log.module,
+          action: log.action,
+          target_type: log.target_type || null,
+          target_id: log.target_id || null,
+          detail: log.detail || null,
+          result: log.result || 'success',
+          error_msg: log.error_msg || null,
+          operation_time: log.operation_time || now(),
+          client_ip: clientIp,
+        });
       }
 
-      sendJson(res, 201, { success: true, inserted, errors, total: logs.length });
+      const { inserted, errors: insertErrors } = insertOperationLogBatch(batch);
+      sendJson(res, 201, { success: true, inserted, errors: errors + insertErrors, total: logs.length });
       return true;
     }
 
     // === 查询操作日志 ===
     if (pathname === '/api/operation/log' && method === 'GET') {
       const params = urlObj.searchParams;
+      const paging = parseLimitOffset(params, 200);
+      const rawUserId = params.get('user_id');
+      const parsedUserId = rawUserId ? parseInt(rawUserId, 10) : undefined;
       const filters = {
-        user_id: params.get('user_id') ? parseInt(params.get('user_id'), 10) : undefined,
+        user_id: Number.isFinite(parsedUserId) ? parsedUserId : undefined,
         username: params.get('username') || undefined,
         module: params.get('module') || undefined,
         start_time: params.get('start_time') || undefined,
         end_time: params.get('end_time') || undefined,
-        limit: parseInt(params.get('limit') || '200', 10),
-        offset: parseInt(params.get('offset') || '0', 10),
+        limit: paging.limit,
+        offset: paging.offset,
       };
 
       const rows = queryOperationLogs(filters);
@@ -474,7 +506,8 @@ export async function handleApiRequest(req, res, urlObj) {
     return true;
   } catch (err) {
     console.error('[API] 处理请求异常:', err);
-    sendJson(res, 500, { success: false, error: err.message || '服务器内部错误' });
+    const isBadRequest = err?.message === 'JSON 解析失败' || err?.message === '请求体过大';
+    sendJson(res, isBadRequest ? 400 : 500, { success: false, error: isBadRequest ? err.message : '服务器内部错误' });
     return true;
   }
 }

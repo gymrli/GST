@@ -45,8 +45,28 @@ export function isCompressedKeyAllowed(key: string): boolean {
   return KEEP_COMPRESSED_PATTERNS.some((p) => p.test(key));
 }
 
-/** 解压缓存：key → { 原始存储串, 解压后的 JSON 文本 } */
+/** 解压缓存：key → { 原始存储串, 解压后的 JSON 文本 }（LRU：按最近访问排序，超限淘汰） */
 const decompressedCache = new Map<string, { raw: string; json: string }>();
+/** 解压缓存上限：条目数与解压文本总字符数（避免多 key 读取后内存只增不减） */
+const DECOMPRESSED_CACHE_MAX_ENTRIES = 24;
+const DECOMPRESSED_CACHE_MAX_CHARS = 8 * 1024 * 1024;
+
+function setDecompressedCache(key: string, raw: string, json: string): void {
+  decompressedCache.delete(key);
+  decompressedCache.set(key, { raw, json });
+  let totalChars = 0;
+  for (const entry of decompressedCache.values()) totalChars += entry.json.length;
+  while (
+    decompressedCache.size > DECOMPRESSED_CACHE_MAX_ENTRIES ||
+    (totalChars > DECOMPRESSED_CACHE_MAX_CHARS && decompressedCache.size > 1)
+  ) {
+    const oldestKey = decompressedCache.keys().next().value as string | undefined;
+    if (oldestKey === undefined || oldestKey === key) break;
+    const oldest = decompressedCache.get(oldestKey);
+    decompressedCache.delete(oldestKey);
+    totalChars -= oldest?.json.length ?? 0;
+  }
+}
 
 /** Uint8Array → base64（分块拼接，避免 apply 参数过多导致栈溢出） */
 function bytesToBase64(bytes: Uint8Array): string {
@@ -75,7 +95,8 @@ function base64ToBytes(b64: string): Uint8Array {
 export function writeCompressedJson(key: string, json: string): void {
   const compressed = COMPRESSED_PREFIX + bytesToBase64(gzipSync(strToU8(json), { level: 6 }));
   localStorage.setItem(key, compressed);
-  decompressedCache.set(key, { raw: compressed, json });
+  decompressedCache.delete(key);
+  setDecompressedCache(key, compressed, json);
 }
 
 /** 序列化 + 压缩写入 */
@@ -90,9 +111,14 @@ export function parseStoredJson(key: string, raw: string): unknown {
     return JSON.parse(raw);
   }
   const cached = decompressedCache.get(key);
-  if (cached && cached.raw === raw) return JSON.parse(cached.json);
+  if (cached && cached.raw === raw) {
+    // 命中后移到队尾，保持 LRU 顺序
+    decompressedCache.delete(key);
+    decompressedCache.set(key, cached);
+    return JSON.parse(cached.json);
+  }
   const json = strFromU8(gunzipSync(base64ToBytes(raw.slice(COMPRESSED_PREFIX.length))));
-  decompressedCache.set(key, { raw, json });
+  setDecompressedCache(key, raw, json);
   return JSON.parse(json);
 }
 

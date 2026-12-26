@@ -135,6 +135,11 @@ function initDatabase() {
     dbInstance = new DatabaseCtor(dbPath);
     dbInstance.pragma('journal_mode = WAL');
     dbInstance.pragma('foreign_keys = ON');
+    // 读写并发与性能调优：WAL 下 NORMAL 已保证崩溃一致性；busy_timeout 避免多进程写锁直接报 SQLITE_BUSY
+    dbInstance.pragma('synchronous = NORMAL');
+    dbInstance.pragma('busy_timeout = 5000');
+    dbInstance.pragma('cache_size = -16000');
+    dbInstance.pragma('temp_store = MEMORY');
 
     // === schema_version 版本管理 ===
     dbInstance.exec(`
@@ -176,6 +181,10 @@ function initDatabase() {
         console.log('[DB] client_data 已增加 username 列');
       }
       dbInstance.exec('CREATE INDEX IF NOT EXISTS idx_client_data_user_id ON client_data(user_id);');
+      // 去重查询（data_hash + user_id）与按用户时间倒序分页走复合索引，避免全表扫描/临时排序
+      dbInstance.exec('CREATE INDEX IF NOT EXISTS idx_client_data_user_hash ON client_data(user_id, data_hash);');
+      dbInstance.exec('CREATE INDEX IF NOT EXISTS idx_client_data_user_time ON client_data(user_id, upload_time DESC);');
+      dbInstance.exec('CREATE INDEX IF NOT EXISTS idx_client_data_type_time ON client_data(data_type, upload_time DESC);');
     } catch (migErr) {
       console.warn('[DB] client_data 用户隔离迁移失败:', migErr.message);
     }
@@ -239,6 +248,8 @@ function initDatabase() {
       CREATE INDEX IF NOT EXISTS idx_op_log_username ON operation_log(username);
       CREATE INDEX IF NOT EXISTS idx_op_log_module ON operation_log(module);
       CREATE INDEX IF NOT EXISTS idx_op_log_time ON operation_log(operation_time);
+      CREATE INDEX IF NOT EXISTS idx_op_log_user_time ON operation_log(user_id, operation_time DESC);
+      CREATE INDEX IF NOT EXISTS idx_op_log_user_type_time ON operation_log(user_id, module, operation_time DESC);
     `);
 
     // 记录 schema 版本
@@ -288,13 +299,38 @@ export function isDbAvailable() {
   return getDb() !== null;
 }
 
-/** 关闭数据库连接 */
+/** 关闭数据库连接（同时清空语句缓存，避免持有已关闭 db 的预编译语句） */
 export function closeDb() {
   if (dbInstance) {
     dbInstance.close();
     dbInstance = null;
+    stmtCache.clear();
     console.log('[DB] 数据库连接已关闭');
   }
+}
+
+/** 预编译语句缓存：同一 SQL 复用编译结果，减少高频写入/查询的解析开销 */
+const stmtCache = new Map();
+function getStmt(sql) {
+  let stmt = stmtCache.get(sql);
+  if (!stmt) {
+    stmt = getDb().prepare(sql);
+    stmtCache.set(sql, stmt);
+  }
+  return stmt;
+}
+
+/** 把 limit/offset 规整为安全整数（防止 NaN/负数/超大值进入 SQL 或拖垮内存） */
+function normalizePaging(limit, offset, defaultLimit, maxLimit) {
+  const lim = Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : defaultLimit;
+  const off = Number.isFinite(offset) && offset > 0 ? Math.floor(offset) : 0;
+  return { limit: Math.min(lim, maxLimit), offset: off };
+}
+
+/** 在单个事务中执行一组写操作（批量上传整体提交，失败回滚） */
+export function runInTransaction(fn) {
+  const db = getDb();
+  return db.transaction(fn)();
 }
 
 // ============== 数据操作工具函数 ==============
@@ -305,8 +341,7 @@ export function closeDb() {
  * @returns {number} 插入的记录 ID
  */
 export function insertClientData(params) {
-  const db = getDb();
-  const stmt = db.prepare(`
+  const stmt = getStmt(`
     INSERT INTO client_data (client_id, client_ip, upload_time, data_type, payload, data_hash, user_id, username)
     VALUES (@client_id, @client_ip, @upload_time, @data_type, @payload, @data_hash, @user_id, @username)
   `);
@@ -332,9 +367,54 @@ export function insertClientData(params) {
  */
 export function isDataHashExists(dataHash, userId = null) {
   if (!dataHash) return false;
-  const db = getDb();
-  const row = db.prepare('SELECT id FROM client_data WHERE data_hash = ? AND user_id IS ? LIMIT 1').get(dataHash, userId ?? null);
+  const row = getStmt('SELECT id FROM client_data WHERE data_hash = ? AND user_id IS ? LIMIT 1').get(dataHash, userId ?? null);
   return !!row;
+}
+
+/**
+ * 批量插入（事务 + 去重）：
+ * 单事务写入避免每条一次 fsync，并在事务内去重，处理批量中重复哈希与库中已存在哈希。
+ * @param {Array<object>} items - 已规整的 client_data 参数对象
+ * @returns {{ inserted: number, duplicates: number, errors: number }}
+ */
+export function insertClientDataBatch(items) {
+  const insertSql = `
+    INSERT INTO client_data (client_id, client_ip, upload_time, data_type, payload, data_hash, user_id, username)
+    VALUES (@client_id, @client_ip, @upload_time, @data_type, @payload, @data_hash, @user_id, @username)
+  `;
+  return runInTransaction(() => {
+    const insertStmt = getDb().prepare(insertSql);
+    const hasStmt = getDb().prepare('SELECT id FROM client_data WHERE data_hash = ? AND user_id IS ? LIMIT 1');
+    const seen = new Set();
+    let inserted = 0;
+    let duplicates = 0;
+    let errors = 0;
+    for (const params of items) {
+      try {
+        const uid = params.user_id ?? null;
+        const dedupKey = `${uid ?? ''}\u0000${params.data_hash}`;
+        if (params.data_hash && (seen.has(dedupKey) || hasStmt.get(params.data_hash, uid))) {
+          duplicates += 1;
+          continue;
+        }
+        insertStmt.run({
+          client_id: params.client_id,
+          client_ip: params.client_ip || null,
+          upload_time: params.upload_time,
+          data_type: params.data_type,
+          payload: typeof params.payload === 'string' ? params.payload : JSON.stringify(params.payload),
+          data_hash: params.data_hash || null,
+          user_id: uid,
+          username: params.username ?? null,
+        });
+        if (params.data_hash) seen.add(dedupKey);
+        inserted += 1;
+      } catch {
+        errors += 1;
+      }
+    }
+    return { inserted, duplicates, errors };
+  });
 }
 
 /**
@@ -342,8 +422,7 @@ export function isDataHashExists(dataHash, userId = null) {
  * @param {object} params - { client_id, module_name, record_id, action, field_changes, operator, edit_time, client_ip }
  */
 export function insertEditRecord(params) {
-  const db = getDb();
-  const stmt = db.prepare(`
+  const stmt = getStmt(`
     INSERT INTO edit_module_record (client_id, module_name, record_id, action, field_changes, operator, edit_time, client_ip)
     VALUES (@client_id, @module_name, @record_id, @action, @field_changes, @operator, @edit_time, @client_ip)
   `);
@@ -452,18 +531,17 @@ export function queryClientData(filters = {}) {
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  const limit = filters.limit || 100;
-  const offset = filters.offset || 0;
+  const paging = normalizePaging(filters.limit, filters.offset, 100, 1000);
 
-  const stmt = db.prepare(`
+  const stmt = getStmt(`
     SELECT id, client_id, client_ip, upload_time, data_type, payload, data_hash, user_id, username, received_at, processed
     FROM client_data
     ${whereClause}
     ORDER BY upload_time DESC
-    LIMIT ${limit} OFFSET ${offset}
+    LIMIT @limit OFFSET @offset
   `);
 
-  return stmt.all(params);
+  return stmt.all({ ...params, limit: paging.limit, offset: paging.offset });
 }
 
 /**
@@ -472,8 +550,7 @@ export function queryClientData(filters = {}) {
  * @returns {number} 插入的记录 ID
  */
 export function insertOperationLog(params) {
-  const db = getDb();
-  const stmt = db.prepare(`
+  const stmt = getStmt(`
     INSERT INTO operation_log
       (user_id, username, client_id, module, action, target_type, target_id, detail, result, error_msg, operation_time, client_ip)
     VALUES
@@ -497,11 +574,51 @@ export function insertOperationLog(params) {
 }
 
 /**
+ * 批量插入操作日志（单事务 + 复用预编译语句；坏数据计 errors 不中断整批）
+ * @param {Array<object>} logs - 已规整的 operation_log 参数对象
+ * @returns {{ inserted: number, errors: number }}
+ */
+export function insertOperationLogBatch(logs) {
+  const sql = `
+    INSERT INTO operation_log
+      (user_id, username, client_id, module, action, target_type, target_id, detail, result, error_msg, operation_time, client_ip)
+    VALUES
+      (@user_id, @username, @client_id, @module, @action, @target_type, @target_id, @detail, @result, @error_msg, @operation_time, @client_ip)
+  `;
+  return runInTransaction(() => {
+    const stmt = getDb().prepare(sql);
+    let inserted = 0;
+    let errors = 0;
+    for (const params of logs) {
+      try {
+        stmt.run({
+          user_id: params.user_id ?? null,
+          username: params.username ?? null,
+          client_id: params.client_id ?? null,
+          module: params.module,
+          action: params.action,
+          target_type: params.target_type || null,
+          target_id: params.target_id || null,
+          detail: params.detail ? (typeof params.detail === 'string' ? params.detail : JSON.stringify(params.detail)) : null,
+          result: params.result || 'success',
+          error_msg: params.error_msg || null,
+          operation_time: params.operation_time,
+          client_ip: params.client_ip || null,
+        });
+        inserted += 1;
+      } catch {
+        errors += 1;
+      }
+    }
+    return { inserted, errors };
+  });
+}
+
+/**
  * 查询操作日志
  * @param {object} filters - { user_id, username, module, start_time, end_time, limit, offset }
  */
 export function queryOperationLogs(filters = {}) {
-  const db = getDb();
   const conditions = [];
   const params = {};
 
@@ -512,28 +629,26 @@ export function queryOperationLogs(filters = {}) {
   if (filters.end_time) { conditions.push('operation_time <= @end_time'); params.end_time = filters.end_time; }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  const limit = filters.limit || 200;
-  const offset = filters.offset || 0;
+  const paging = normalizePaging(filters.limit, filters.offset, 200, 1000);
 
-  const stmt = db.prepare(`
+  const stmt = getStmt(`
     SELECT id, user_id, username, client_id, module, action, target_type, target_id, detail, result, error_msg, operation_time, received_at, client_ip
     FROM operation_log
     ${whereClause}
     ORDER BY operation_time DESC
-    LIMIT ${limit} OFFSET ${offset}
+    LIMIT @limit OFFSET @offset
   `);
-  return stmt.all(params);
+  return stmt.all({ ...params, limit: paging.limit, offset: paging.offset });
 }
 
 /**
  * 获取数据库统计信息
  */
 export function getDbStats() {
-  const db = getDb();
-  const clientDataCount = db.prepare('SELECT COUNT(*) as count FROM client_data').get();
-  const editRecordCount = db.prepare('SELECT COUNT(*) as count FROM edit_module_record').get();
-  const userCount = db.prepare('SELECT COUNT(*) as count FROM user_account').get();
-  const clientCount = db.prepare('SELECT COUNT(DISTINCT client_id) as count FROM client_data').get();
+  const clientDataCount = getStmt('SELECT COUNT(*) as count FROM client_data').get();
+  const editRecordCount = getStmt('SELECT COUNT(*) as count FROM edit_module_record').get();
+  const userCount = getStmt('SELECT COUNT(*) as count FROM user_account').get();
+  const clientCount = getStmt('SELECT COUNT(DISTINCT client_id) as count FROM client_data').get();
 
   return {
     client_data_total: clientDataCount.count,

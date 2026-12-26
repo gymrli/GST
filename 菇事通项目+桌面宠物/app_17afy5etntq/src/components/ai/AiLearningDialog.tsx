@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Brain, Loader2, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDialogDrag } from '@/hooks/useDialogDrag';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -82,7 +83,14 @@ export default function AiLearningDialog({ open, onOpenChange }: AiLearningDialo
 
   const handleDelete = async (id: number) => {
     if (deletingId != null) return;
-    if (!window.confirm('确定删除这条学习记忆吗？删除后 AI 将不再参考它。')) return;
+    const ok = await confirmAction({
+      title: '删除学习记忆',
+      description: '确定删除这条学习记忆吗？',
+      impact: '删除后 AI 将不再参考它。',
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!ok) return;
     setDeletingId(id);
     try {
       await deleteAiLearningNote(id);

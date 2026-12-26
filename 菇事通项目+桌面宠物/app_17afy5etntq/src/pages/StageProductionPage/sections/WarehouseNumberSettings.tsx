@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useAppData } from '@/components/Layout';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Trash2, Warehouse, List, Database, Trash } from 'lucide-react';
 import { toast } from 'sonner';
@@ -85,8 +86,15 @@ export default function WarehouseNumberSettings() {
     toast.success(`已从缓存移除：${wh}`);
   }, [numberConfig, setNumberConfig]);
 
-  const handleClearCache = useCallback(() => {
-    if (!confirm('确定清空所有缓存的库房编号？此操作不可恢复。')) return;
+  const handleClearCache = useCallback(async () => {
+    const ok = await confirmAction({
+      title: '清空库房编号缓存',
+      description: '确定清空所有缓存的库房编号？',
+      impact: '此操作不可恢复。',
+      confirmText: '清空',
+      danger: true,
+    });
+    if (!ok) return;
     setNumberConfig({
       ...numberConfig,
       warehouseNumbers: [],
@@ -110,7 +118,7 @@ export default function WarehouseNumberSettings() {
               size="sm"
               variant="outline"
               className="h-7 text-xs gap-1 text-destructive hover:text-destructive hover:bg-destructive/10 hover:border-destructive/25"
-              onClick={handleClearCache}
+              onClick={() => { void handleClearCache(); }}
             >
               <Trash className="size-3.5" />
               清空缓存

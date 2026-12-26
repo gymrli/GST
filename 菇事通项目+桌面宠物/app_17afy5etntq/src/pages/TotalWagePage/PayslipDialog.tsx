@@ -19,6 +19,7 @@ import QRCode from 'qrcode';
 import * as XLSX from 'xlsx';
 import { AlertTriangle, CheckCircle2, Copy, FileSpreadsheet, Printer, QrCode, RefreshCw, Trash2 } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import type { IEmployee } from '@/data/personnel';
@@ -426,9 +427,12 @@ export default function PayslipDialog({
       return;
     }
     if (published?.published) {
-      const ok = window.confirm(
-        `「${monthLabel}」工资条已发布过。\n重新生成会换发新的二维码，之前发出的二维码将全部失效。\n确定继续吗？`,
-      );
+      const ok = await confirmAction({
+        title: '重新发布工资条',
+        description: `「${monthLabel}」工资条已发布过。重新生成会换发新的二维码，之前发出的二维码将全部失效。`,
+        confirmText: '继续发布',
+        danger: true,
+      });
       if (!ok) return;
     }
     setPublishing(true);
@@ -470,7 +474,13 @@ export default function PayslipDialog({
 
   const handleRevoke = async () => {
     if (revoking) return;
-    const ok = window.confirm(`确定撤销「${monthLabel}」的工资条吗？\n撤销后所有已发出的二维码立即失效。`);
+    const ok = await confirmAction({
+      title: '撤销工资条',
+      description: `确定撤销「${monthLabel}」的工资条吗？`,
+      impact: '撤销后所有已发出的二维码立即失效。',
+      confirmText: '撤销',
+      danger: true,
+    });
     if (!ok) return;
     setRevoking(true);
     try {

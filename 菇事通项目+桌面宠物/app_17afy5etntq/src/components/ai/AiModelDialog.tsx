@@ -26,6 +26,7 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -241,8 +242,15 @@ export default function AiModelDialog({
     fillForm(editingModel);
   };
 
-  const handleDelete = (model: AiModelConfig) => {
-    if (!window.confirm(`确定删除模型「${aiModelLabel(model)}」吗？删除后需要重新配置。`)) return;
+  const handleDelete = async (model: AiModelConfig) => {
+    const ok = await confirmAction({
+      title: '删除模型',
+      description: `确定删除模型「${aiModelLabel(model)}」吗？`,
+      impact: '删除后需要重新配置。',
+      confirmText: '删除',
+      danger: true,
+    });
+    if (!ok) return;
     const nextModels = models.filter((m) => m.id !== model.id);
     onModelsChange(nextModels);
     if (activeModelId === model.id) {
@@ -349,7 +357,7 @@ export default function AiModelDialog({
                           size="sm"
                           variant="ghost"
                           className="h-7 px-2 text-xs text-destructive hover:text-destructive"
-                          onClick={() => handleDelete(model)}
+                          onClick={() => { void handleDelete(model); }}
                         >
                           <Trash2 className="size-3" />
                           删除
