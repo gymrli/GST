@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="p6q8BSG3bSiDFRKjVraf3e">
+<head data-page-node-id="fBDT3D6hMxsVMVMemhePqt">
+  <meta charset="utf-8" data-page-node-id="1853mVyBUAOYQIFdv5ckRT">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" data-page-node-id="lce35EYmusHN6yXjeUtUJW">
+  <title>Excel工具箱 · 操作台</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --line: #e3e9f2;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --brand: #2b7de9;
+      --brand-dark: #1c5fb8;
+      --ok: #178a53;
+      --warn: #b45309;
+      --err: #c0392b;
+      --chip: #eef4fd;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font: 13px/1.6 "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ---------- 头部 ---------- */
+    header {
+      background: linear-gradient(135deg, #1c5fb8 0%, #2b7de9 60%, #17a2a2 100%);
+      color: #fff;
+      padding: 12px 14px;
+      flex: none;
+    }
+    header h1 { font-size: 15px; font-weight: 600; letter-spacing: .5px; }
+    header .sub { font-size: 11px; opacity: .85; margin-top: 2px; }
+    header .wb { display: inline-block; background: rgba(255,255,255,.18); border-radius: 10px;
+                padding: 1px 8px; margin-top: 6px; font-size: 11px; max-width: 100%;
+                overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ---------- 选项卡 ---------- */
+    nav { display: flex; background: var(--card); border-bottom: 1px solid var(--line); flex: none; }
+    nav button {
+      flex: 1; border: 0; background: none; padding: 9px 2px; font-size: 12px;
+      color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent;
+      font-family: inherit;
+    }
+    nav button:hover { background: #f8fafc; }
+    nav button.on { color: var(--brand); border-bottom-color: var(--brand); font-weight: 600; }
+
+    /* ---------- 主体 ---------- */
+    main { flex: 1; overflow-y: auto; padding: 12px; }
+    .panel { display: none; }
+    .panel.on { display: block; }
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+      padding: 12px; margin-bottom: 10px;
+    }
+    .card h2 { font-size: 13px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .card h2 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--brand); flex: none; }
+    .hint {
+      background: var(--chip); border-radius: 8px; padding: 8px 10px;
+      font-size: 11.5px; color: #33506e; margin-bottom: 10px;
+    }
+    .row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .row label.lbl { width: 88px; flex: none; color: var(--muted); font-size: 12px; }
+    input[type="number"], input[type="text"] {
+      border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; font-size: 12.5px;
+      width: 78px; font-family: inherit; color: var(--text); background: #fff;
+    }
+    input[type="text"].wide { flex: 1; min-width: 120px; }
+    input:focus { outline: 2px solid #bcd9ff; border-color: var(--brand); }
+    .chk { display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer;
+           margin-bottom: 7px; user-select: none; }
+    .chk input { width: 15px; height: 15px; accent-color: var(--brand); cursor: pointer; }
+    .radio { display: flex; gap: 14px; }
+    .radio label { display: flex; align-items: center; gap: 5px; font-size: 12.5px; cursor: pointer; }
+    .radio input { accent-color: var(--brand); }
+
+    /* 工作表清单 */
+    .sheets { max-height: 128px; overflow-y: auto; border: 1px solid var(--line);
+              border-radius: 8px; padding: 6px 8px; background: #fcfdff; }
+    .sheets .chk { margin-bottom: 4px; }
+    .sheets .chk:last-child { margin-bottom: 0; }
+
+    /* 按钮 */
+    .btn {
+      border: 0; border-radius: 8px; padding: 9px 14px; font-size: 13px; cursor: pointer;
+      font-family: inherit; font-weight: 600;
+    }
+    .btn.primary { background: var(--brand); color: #fff; }
+    .btn.primary:hover { background: var(--brand-dark); }
+    .btn.ghost { background: #fff; color: var(--muted); border: 1px solid var(--line); }
+    .btn.ghost:hover { color: var(--brand); border-color: #bcd9ff; }
+    .btn.block { width: 100%; }
+    .btns { display: flex; gap: 8px; margin-top: 4px; }
+
+    /* 结果区 */
+    #resultWrap { flex: none; max-height: 34%; overflow-y: auto; padding: 0 12px 12px; }
+    #result { border-radius: 10px; padding: 10px 12px; font-size: 12.5px;
+              border: 1px solid var(--line); background: var(--card); color: var(--text);
+              white-space: pre-wrap; word-break: break-all; display: none; }
+    #result.ok    { border-color: #bfe3d0; background: #f4fbf7; }
+    #result.warn  { border-color: #f3ddb8; background: #fffaef; }
+    #result.err   { border-color: #f2c4bd; background: #fff6f5; }
+
+    /* 帮助 */
+    .help p { font-size: 12px; color: #41556d; margin-bottom: 8px; }
+    .help b { color: var(--brand-dark); }
+    kbd { background: #eef2f7; border: 1px solid var(--line); border-radius: 4px;
+          padding: 0 4px; font-size: 11px; }
+
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-thumb { background: #cfd8e3; border-radius: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+  </style>
+</head>
+<body data-page-node-id="jhG7lFXOoDWNE8LP0K8j0U">
+  <header data-page-node-id="KAzArok68mlz3jUT6OitAU">
+    <h1 data-page-node-id="LhnG4hNxGA2IDR2BVIYoGh">Excel 工具箱 · 操作台</h1>
+    <div class="sub" data-page-node-id="mwpUvuGY4FYkiYb1mGc7S8">依附于 WPS 表格 · 一键合并 / 工资条 / 导航目录 / 隔行空行</div>
+    <div class="wb" id="wbName" data-page-node-id="03jovsAX6OjDHObOWDLVeS">当前工作簿：读取中…</div>
+  </header>
+
+  <nav id="tabs" data-page-node-id="QW8IBy4UDirozvq7fJtwKH">
+    <button data-p="pMerge" class="on" data-page-node-id="rwHSHL0jgdgzaVXmKlTqFe">合并表格</button>
+    <button data-p="pSalary" data-page-node-id="YyjCaACaQkY5Hx5US5Xfut">工资条</button>
+    <button data-p="pNav" data-page-node-id="A9rcAUvVYhDl0WAnrFrezS">导航目录</button>
+    <button data-p="pRows" data-page-node-id="zdfUEe3xBUNZ2WCsCpfWR5">隔行空行</button>
+    <button data-p="pHelp" data-page-node-id="LNy1bcm3W3DVnpuhOd07LI">帮助</button>
+  </nav>
+
+  <main data-page-node-id="RkI14NRIGEo4nZkC07TiOk">
+    <!-- ===================== 1 合并表格 ===================== -->
+    <section class="panel on" id="pMerge" data-page-node-id="EBAQld8Hp7B7hnNlkEPNe4">
+      <div class="card" data-page-node-id="RGNYwvrNU5ReHN1RLDPTme">
+        <h2 data-page-node-id="xcEWh2oWx4oAs5QOwUgQFD"><span class="dot" data-page-node-id="8D55ru66HpC83NKppZ11yy"></span>一键合并表格</h2>
+        <div class="hint" data-page-node-id="CDAMkUmSENyfK4uFVlFMF3">
+          把表头相同的多个子工作表合并成一张新工作表。工具会自动<strong data-page-node-id="xuTLl9y7TbnXwavBrYfaLV">多数表决</strong>确定基准表头，
+          并跳过表头不一致、无数据或隐藏的表，不会破坏原始数据。
+        </div>
+        <div class="row" data-page-node-id="jOBLDPcwN2CQliq8pjgT1h"><label class="lbl" data-page-node-id="hCxBjP854fCdat6bD6LdcL">表头所在行</label><input type="number" id="mgHeader" value="1" min="1" data-page-node-id="08JxT72MNc7Zjle06nPnEd"></div>
+        <div class="row" data-page-node-id="8XT8AhZB2a1V4PZLjiyCGG"><label class="lbl" data-page-node-id="R6w7o4WGTmL6QGMsfDI9c6">目标表名</label><input type="text" class="wide" id="mgTarget" value="合并结果" data-page-node-id="vhYRfY84E24RgyRVsQzGZu"></div>
+        <label class="chk" data-page-node-id="5yeGamq2ZFkFXX4BGlO64X"><input type="checkbox" id="mgSkipEmpty" checked data-page-node-id="sQifc8fKhJ3rLIr9jAnli6">跳过完全空行</label>
+        <label class="chk" data-page-node-id="U42nrxqIwMZRdx0BnKTfWe"><input type="checkbox" id="mgSkipHeader" checked data-page-node-id="Aj9DWo0Pnx0nMX1pyVuFEo">跳过子表中重复出现的表头行</label>
+        <label class="chk" data-page-node-id="IEBdoiMFHdSlPOUtpwou6B"><input type="checkbox" id="mgSource" data-page-node-id="9qNxjgR9FlhlHsF9K3rOad">追加「来源工作表」列</label>
+        <label class="chk" data-page-node-id="nf27fwlkIoFB5Ae9i3FFme"><input type="checkbox" id="mgHidden" data-page-node-id="8y4zUv2r7OW6JRDxOyAP9H">包含隐藏工作表</label>
+        <label class="chk"><input type="checkbox" id="mgFormat" checked>保留身份证（文本）与日期（yyyy-mm-dd）格式</label>
+        <div class="row" style="margin-top:8px" data-page-node-id="2HKCNKIdAzony3V2e8EWny">
+          <label class="lbl" style="width:auto" data-page-node-id="agRk9IZTekAOlMQNPelFlT">参与合并的工作表</label>
+          <button class="btn ghost" style="padding:3px 10px;font-size:11.5px" id="mgReload" data-page-node-id="H8fzvVTAnfnYhM1iBELueQ">刷新</button>
+        </div>
+        <div class="sheets" id="mgSheets" data-page-node-id="vF1Icqtj74mOoM7d2Fhq1P">读取中…</div>
+      </div>
+      <button class="btn primary block" data-run="merge" data-page-node-id="5ZSgzyEylwe9NWrlS3f5rP">▶ 一键合并</button>
+    </section>
+
+    <!-- ===================== 2 工资条 ===================== -->
+    <section class="panel" id="pSalary" data-page-node-id="hZE1ap1nDCFBlHDjo6katP">
+      <div class="card" data-page-node-id="0LHi3NB7fzyNT0Rwcg77ix">
+        <h2 data-page-node-id="WPhLITRvENofAA7XTMOzbX"><span class="dot" style="background:#e8833a" data-page-node-id="nsaYZjwrqpFrTsxfqQNHVI"></span>一键生成工资条</h2>
+        <div class="hint" data-page-node-id="xAQvUxkehME5Yw2i8xpyto">
+          以表头行为模板，<strong data-page-node-id="EgSe6JFQkWAtk6oFvpYoRq">从第 3 行上方开始</strong>，逐条在每条数据上方插入一份表头副本，
+          一直到最后一行的上方，得到「表头 / 数据 / 表头 / 数据 …」的工资条样式。
+        </div>
+        <div class="row" data-page-node-id="CeFESaAGQFzeUI5qulrQFV"><label class="lbl" data-page-node-id="1OJjxiveASVmLz0RTDDzhG">表头所在行</label><input type="number" id="slHeader" value="1" min="1" data-page-node-id="Hh5mYvcKTy08zq25rhJlBv"></div>
+        <div class="row" data-page-node-id="Hoto4wBg3fMUPOtcoSKAnP"><label class="lbl" data-page-node-id="3mWpGNmL1aNiMokQKFVk5z">间隔空行数</label><input type="number" id="slGap" value="0" min="0" data-page-node-id="QOejWtcsdlgtZSNOpM7SLJ">
+          <span style="color:var(--muted);font-size:11.5px" data-page-node-id="qH0KZ4QM7uu0khJIubXEky">每条工资条之间插入的空行</span></div>
+        <label class="chk" data-page-node-id="vE8zSO0z2b01quldH2fUFL"><input type="checkbox" id="slBackup" checked data-page-node-id="GMVon6fNkEupfaXJRSh9Ge">操作前自动备份工作表</label>
+        <div class="hint" id="slPreview" style="margin-top:8px" data-page-node-id="d8kZ6EaQTmNQT7G19ZD6d0">预览：—</div>
+      </div>
+      <button class="btn primary block" style="background:#e8833a" data-run="salary" data-page-node-id="i1iBxxoTC3hre19o53WBKU">▶ 一键生成工资条</button>
+    </section>
+
+    <!-- ===================== 3 导航目录 ===================== -->
+    <section class="panel" id="pNav" data-page-node-id="YWDRbnRsxrfgKBEisGJtMR">
+      <div class="card" data-page-node-id="sct8DXFlAyOxAZfqw8BGLl">
+        <h2 data-page-node-id="LbRlbbVEY81XDuE9mCRrpQ"><span class="dot" style="background:#6e56cf" data-page-node-id="Dbx5bJtsLVfLqR46Kld98Y"></span>一键生成导航目录</h2>
+        <div class="hint" data-page-node-id="1M4IbU0zHlv460GUdDe4MZ">新建（或刷新）一张目录表，列出所有子工作表并生成可点击的超链接。</div>
+        <div class="row" data-page-node-id="tpDxmR8DiBLAN7tFBx65bf"><label class="lbl" data-page-node-id="53FFPiHVERGtLgSlks7aJ0">目录表名</label><input type="text" class="wide" id="nvTarget" value="目录" data-page-node-id="sCNOAXxsNuIZKy3K7tKfFi"></div>
+        <label class="chk" data-page-node-id="53C2WF85soBy3bv4EI8Ep3"><input type="checkbox" id="nvFront" checked data-page-node-id="eCPwq2LsAHPCnYt547QkQ9">目录表放在最前面</label>
+        <label class="chk" data-page-node-id="xUzdY83k897GpB9DYUeLMi"><input type="checkbox" id="nvHidden" data-page-node-id="CmNKsGylFKRvHJukBD4P3J">包含隐藏工作表</label>
+        <label class="chk" data-page-node-id="fWOLsoDZipXas4m4QPyFu4"><input type="checkbox" id="nvBack" data-page-node-id="NgiOFajraKGzjxIeHX7YUa">在各子表末尾插入「返回目录」链接</label>
+      </div>
+      <button class="btn primary block" style="background:#6e56cf" data-run="nav" data-page-node-id="mGUW8Y4xGGDChpay4d881F">▶ 一键生成导航目录</button>
+    </section>
+
+    <!-- ===================== 4 隔行空行 ===================== -->
+    <section class="panel" id="pRows" data-page-node-id="Wqdtg8oCUWOxCR2ZdN0K2f">
+      <div class="card" data-page-node-id="yzqEsQo9MdHqldHiynmJo5">
+        <h2 data-page-node-id="VzVDX6g6gGQxjSt0VzylMM"><span class="dot" style="background:#3aa76d" data-page-node-id="KU6EVsbzh4ENIYKfLp0fYC"></span>隔行插入空行</h2>
+        <div class="hint" data-page-node-id="iCnVECq0duhGRt0SZcOBSz">先选中区域再执行「当前选区」；直接执行则处理整表数据区。</div>
+        <div class="row radio" data-page-node-id="kjDmslLnUatHx0gd2zDMub">
+          <label data-page-node-id="sQEA9axRS8s0cTa5QygPs0"><input type="radio" name="brScope" value="selection" checked data-page-node-id="RbRXwii9UqQ0JQlHDEluVG">当前选区</label>
+          <label data-page-node-id="N6WAquZrnIBODcK1mLq2BM"><input type="radio" name="brScope" value="sheet" data-page-node-id="0fsHPiikxxQEcxNRnSdriv">整表数据区</label>
+        </div>
+        <div class="row" data-page-node-id="iWbpKy7fSCwkJB5NI8u24A"><label class="lbl" data-page-node-id="qDW0cIwosNnHCZmhxmnySy">跳过前 N 行</label><input type="number" id="brSkip" value="1" min="0" data-page-node-id="EakkzamEMpWKjvGhcFbQ3J"></div>
+        <div class="row" data-page-node-id="8GC3lnm8cyHQsiEeY7Z4Di"><label class="lbl" data-page-node-id="5t8XqxlMHFa68UwpTpAusx">每隔 N 行</label><input type="number" id="brEvery" value="1" min="1" data-page-node-id="wXVxHK8HFpU4PwJv3N2PMF"></div>
+        <div class="row" data-page-node-id="zDGLGWbi6DD78CDBznXhGg"><label class="lbl" data-page-node-id="kmqkVfRRnM5ose2vbyEcU2">插入 M 行空行</label><input type="number" id="brBlank" value="1" min="1" data-page-node-id="XbfOt3HoDWCO2uoaKK89iD"></div>
+        <label class="chk" data-page-node-id="3BHoUMXTBjiFS9bSblBgF5"><input type="checkbox" id="brBackup" data-page-node-id="7f2RCPRWnUcfi1ZYYNirUK">操作前自动备份工作表</label>
+      </div>
+      <div class="btns" data-page-node-id="tELbrqs0To9C5Z8SE7yGaW">
+        <button class="btn primary" style="flex:1;background:#3aa76d" data-run="blankrows" data-page-node-id="yD5QsPtvWzj7QXCBBxSUQY">▶ 插入空行</button>
+        <button class="btn ghost" style="flex:1" data-run="delblank" data-page-node-id="ns0G7rSoSHAJsBdm2wfnoa">删除空行</button>
+      </div>
+    </section>
+
+    <!-- ===================== 5 帮助 ===================== -->
+    <section class="panel" id="pHelp" data-page-node-id="zoyeviSGY1sz27BYKpjsXJ">
+      <div class="card help" data-page-node-id="46Ts0EFSMSht6q7s0fTx8b">
+        <h2 data-page-node-id="ML7YaxalGIoRDL3SZYjHFY"><span class="dot" style="background:#64748b" data-page-node-id="c4Drb8WlMUgNFbzvvNEveT"></span>使用说明</h2>
+        <p data-page-node-id="OgeX1Ngx2BOewaq8DElzhK"><b data-page-node-id="FAA2bVsQbxWRTypkputxIr">合并表格</b>：自动跳过表头不一致 / 空表 / 隐藏表；可勾选「来源工作表」列追溯数据出处。</p>
+        <p><b>合并格式</b>：身份证 / 证件号等长数字列按<strong>文本</strong>输出（不会变成 1.1E+17），日期列按 <strong>yyyy-mm-dd</strong> 输出（不会变成 45000 这类序列号）；金额等数值列保持不变。</p>
+        <p data-page-node-id="uPkhBB3DjLDGnCLFQDWhYB"><b data-page-node-id="a9Me4XcCA639R53YRYx6y9">工资条</b>：默认表头在第 1 行；若你的表头在其他行，改「表头所在行」即可。</p>
+        <p data-page-node-id="efzdvS3o81pkrwF9NBWfS4"><b data-page-node-id="DXBOTccNSXfGEUC3kdsB6q">导航目录</b>：B 列点表名、F 列点「→ 进入」均可跳转；重复执行会刷新目录而不是新建。</p>
+        <p data-page-node-id="8orS6BZqKhMlQiMr4ZfaL1"><b data-page-node-id="8CZ4DyHqOkfc0aRd8fQwby">隔行空行</b>：支持「每隔 N 行插 M 行」，配合选区可只处理部分区域；<kbd data-page-node-id="2B1ddMYPUTQAgz3gyNQMxq">Ctrl+Z</kbd> 对批量插入不一定能一次撤销，建议先保存文件。</p>
+        <p style="margin-top:10px" data-page-node-id="E7F1wNSHAqguJYq3y1pLpk"><b data-page-node-id="Edc4W7ESKeSoU51LJ6oBOo">安全机制</b>：所有破坏性操作（工资条、空行）默认先自动备份当前工作表为
+          <span style="font-family:Consolas,monospace;font-size:11px" data-page-node-id="MrpPI5ErTi1zODcnfmgUxa">_备份_表名_时间</span>。</p>
+      </div>
+      <div class="card" data-page-node-id="nApd7XPXRcdQd6iz4SDcul">
+        <h2 data-page-node-id="anMJgMHFHys2TPa5uWImte"><span class="dot" style="background:#64748b" data-page-node-id="WDguCvCpedLLlkShQ12ZRX"></span>环境自检</h2>
+        <button class="btn ghost block" id="btnDiag" data-page-node-id="bWXMgsI6LP0u85Mc3pDZ9v">▶ 运行自检</button>
+      </div>
+      <div class="btns" data-page-node-id="IRTNRhJxp0hZMF8jAjvEV6">
+        <button class="btn ghost" style="flex:1" id="btnClose" data-page-node-id="I8zAPY6hdfiQ8cOFFeTT6V">关闭操作台</button>
+      </div>
+    </section>
+  </main>
+
+  <div id="resultWrap" data-page-node-id="T3qKimDmOJVNKCQ6zXMWOj"><div id="result" data-page-node-id="gUEhNqAaHiDSsXfmXVgePH"></div></div>
+
+  <script type="text/javascript">var ETBOX = { VERSION: '1.0.3' };</script>
+  <script type="text/javascript" src="./js/api.js"></script>
+  <script type="text/javascript" src="./js/core.js"></script>
+  <script type="text/javascript" src="./js/console.js"></script>
+</body>
+</html>

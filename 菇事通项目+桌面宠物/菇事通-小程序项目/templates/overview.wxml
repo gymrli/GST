@@ -1,0 +1,77 @@
+<template name="overview">
+  <view wx:if="{{empty && showMetrics}}" class="empty-box">
+    <view class="empty-title">最近暂无计件记录</view>
+    <view class="empty-desc">生产文员录入后会自动出现在这里</view>
+  </view>
+
+  <block wx:else>
+    <view class="section" wx:if="{{showMetrics}}">
+      <view class="section-head">
+        <view class="section-title">产量概览</view>
+        <view class="section-sub">最近生产日 {{latestText}} · 点击卡片看明细 ›</view>
+      </view>
+      <view class="metric-grid">
+        <view
+          wx:for="{{metrics}}"
+          wx:key="stageKey"
+          class="metric-card"
+          style="{{item.cardStyle}}"
+          data-key="{{item.stageKey}}"
+          bindtap="onMetricTap"
+        >
+          <view class="metric-head">
+            <text>{{item.label}}</text>
+            <text class="metric-date">{{item.dateText}}</text>
+          </view>
+          <view class="metric-value-row">
+            <text class="metric-value" style="font-size:{{item.fontSize}}rpx">{{item.valueText}}</text>
+            <text class="metric-unit">{{item.unit}}</text>
+          </view>
+          <view class="delta-pill" style="background:{{item.deltaBg}};color:{{item.deltaColor}}">
+            {{item.arrow}} {{item.deltaText || '持平'}}
+          </view>
+          <view class="bar">
+            <view class="bar-fill" style="width:{{item.barWidth}}%;background:{{item.deltaColor}}"></view>
+          </view>
+          <view class="metric-foot">{{item.prevText}}</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section">
+      <view class="section-head">
+        <view class="section-title">本月统计</view>
+        <view class="section-sub">{{monthLabel}}</view>
+      </view>
+      <view class="stat-grid">
+        <view
+          wx:for="{{stats}}"
+          wx:key="label"
+          class="stat-card"
+          data-action="{{item.action}}"
+          bindtap="onStatTap"
+        >
+          <view class="stat-bar" style="background:{{item.color}}"></view>
+          <view class="stat-label">{{item.label}}</view>
+          <view class="stat-value" style="color:{{item.color}}">
+            {{item.value}}<text class="stat-unit" wx:if="{{item.unit}}">{{item.unit}}</text>
+          </view>
+          <view class="stat-hint" wx:if="{{item.hint}}">{{item.hint}}</view>
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <view class="section" wx:if="{{showBreakdown}}">
+    <view class="section-head">
+      <view class="section-title">本月分阶段明细</view>
+    </view>
+    <view class="card">
+      <view wx:for="{{breakdown}}" wx:key="label" class="breakdown-row">
+        <view class="breakdown-label">{{item.label}}</view>
+        <view class="breakdown-qty" wx:if="{{item.showQty}}">{{item.qtyText}}</view>
+        <view class="breakdown-wage" wx:if="{{item.showWage}}">{{item.wageText}}</view>
+      </view>
+    </view>
+  </view>
+</template>

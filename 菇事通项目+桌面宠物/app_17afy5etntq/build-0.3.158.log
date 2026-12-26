@@ -1,0 +1,8 @@
+﻿  • electron-builder  version=24.13.3 os=10.0.26300
+  • artifacts will be published if draft release exists  reason=CI detected
+  • loaded configuration  file=package.json ("build" field)
+  • skipped dependencies rebuild  reason=npmRebuild is set to false
+  • packaging       platform=win32 arch=x64 electron=32.3.3 appOutDir=release\win-unpacked
+[after-pack] exe 元数据已更新：E:\工作台源码\菇事通项目+桌面宠物\app_17afy5etntq\release\win-unpacked\MoguAdmin.exe（FileDescription=壹朵蘑菇 办公系统, ProductName=壹朵蘑菇 办公系统, LegalCopyright=李远灿 ©2026, Version=0.3.158）
+  • building        target=nsis file=release\MushroomTool-V0.3.158.exe archs=x64 oneClick=false perMachine=false
+  • building block map  blockMapFile=release\MushroomTool-V0.3.158.exe.blockmap

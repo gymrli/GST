@@ -1,0 +1,26 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="OnAddinLoad">
+  <ribbon startFromScratch="false">
+    <tabs>
+      <tab id="etToolboxTab" label="Excel工具箱">
+        <group id="grpToolbox" label="操作台">
+          <button id="btnConsole" label="操作台" size="large" onAction="OnOpenConsole" getImage="GetImage"/>
+        </group>
+        <group id="grpMerge" label="表格合并">
+          <button id="btnMergeSheets" label="一键合并表格" size="large" onAction="OnMergeSheets" getImage="GetImage"/>
+        </group>
+        <group id="grpSalary" label="工资条">
+          <button id="btnSalary" label="一键生成工资条" size="large" onAction="OnMakeSalarySlip" getImage="GetImage"/>
+        </group>
+        <group id="grpNav" label="导航目录">
+          <button id="btnNav" label="一键生成导航目录" size="large" onAction="OnBuildNavigation" getImage="GetImage"/>
+        </group>
+        <group id="grpRows" label="行操作">
+          <button id="btnBlankRows" label="隔行插入空行" size="large" onAction="OnInsertBlankRows" getImage="GetImage"/>
+        </group>
+        <group id="grpHelp" label="帮助">
+          <button id="btnAbout" label="关于/自检" size="large" onAction="OnAbout" getImage="GetImage"/>
+        </group>
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>

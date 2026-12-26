@@ -1,0 +1,54 @@
+{
+  "frame": [
+    240,
+    360
+  ],
+  "canvas": [
+    80,
+    120
+  ],
+  "actions": {
+    "idle": {
+      "frames": 12,
+      "fps": 6,
+      "loop": true,
+      "sheet": "idle_sheet.png"
+    },
+    "nod": {
+      "frames": 10,
+      "fps": 12,
+      "loop": false,
+      "sheet": "nod_sheet.png"
+    },
+    "wave": {
+      "frames": 12,
+      "fps": 12,
+      "loop": false,
+      "sheet": "wave_sheet.png"
+    },
+    "walk": {
+      "frames": 12,
+      "fps": 10,
+      "loop": true,
+      "sheet": "walk_sheet.png"
+    },
+    "cap": {
+      "frames": 12,
+      "fps": 8,
+      "loop": true,
+      "sheet": "cap_sheet.png"
+    },
+    "talk": {
+      "frames": 10,
+      "fps": 10,
+      "loop": true,
+      "sheet": "talk_sheet.png"
+    },
+    "blink": {
+      "frames": 10,
+      "fps": 24,
+      "loop": false,
+      "sheet": "blink_sheet.png"
+    }
+  }
+}

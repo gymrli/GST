@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>菇事通 · 用户隐私政策与个人信息收集清单</title>
+<meta name="description" content="菇事通微信小程序用户隐私政策与个人信息收集清单（V1.0）"/>
+<meta name="theme-color" content="#006BD6"/>
+<style>
+:root{
+  --bg:#eef2f7; --card:#ffffff; --ink:#1a2330; --ink-2:#4a5768; --ink-3:#77839a;
+  --line:#e2e9f2; --brand:#006BD6; --brand-soft:#eaf3fd; --warn:#8a5300; --warn-bg:#fff8e6;
+  --radius:16px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0d1117; --card:#161b22; --ink:#e6edf3; --ink-2:#b6c2cf; --ink-3:#8b98a8;
+    --line:#26303d; --brand:#58a6ff; --brand-soft:#132234; --warn:#e3b341; --warn-bg:#241d0d;
+  }
+}
+*{box-sizing:border-box;}
+html{-webkit-text-size-adjust:100%;}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.85 -apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",sans-serif;
+  padding:0 0 64px;
+}
+.hero{padding:44px 20px 28px; text-align:center; max-width:900px; margin:0 auto;}
+.brand{
+  display:inline-block; font-size:12px; letter-spacing:.18em; font-weight:700;
+  color:var(--brand); background:var(--brand-soft); border-radius:999px;
+  padding:5px 14px; margin-bottom:18px;
+}
+.hero h1{font-size:clamp(24px,5.2vw,36px); line-height:1.35; margin:0 0 12px; letter-spacing:-.01em;}
+.hero h1 small{display:block; font-size:clamp(15px,3.4vw,19px); font-weight:500; color:var(--ink-2); margin-top:8px;}
+.meta{margin:0; color:var(--ink-3); font-size:13px; letter-spacing:.02em;}
+.notice{
+  display:inline-block; margin:16px auto 0; font-size:13px; color:var(--warn);
+  background:var(--warn-bg); border-radius:10px; padding:8px 14px; text-align:left;
+}
+.tabs{
+  position:sticky; top:0; z-index:20; display:flex; gap:8px; justify-content:center;
+  padding:12px 16px; background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(12px); border-bottom:1px solid var(--line);
+}
+.tab{
+  appearance:none; border:1px solid var(--line); background:var(--card); color:var(--ink-2);
+  font:inherit; font-size:14px; font-weight:600; padding:9px 18px; border-radius:999px;
+  cursor:pointer; transition:.18s; white-space:nowrap;
+}
+.tab.active{background:var(--brand); border-color:var(--brand); color:#fff; box-shadow:0 4px 14px -6px var(--brand);}
+.wrap{max-width:860px; margin:24px auto 0; padding:0 16px;}
+.doc{display:none; background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+  padding:clamp(22px,4.5vw,48px); box-shadow:0 18px 50px -36px rgba(16,32,56,.45);}
+.doc.active{display:block; animation:fade .25s ease;}
+@keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+.doc h1{font-size:clamp(22px,4.4vw,28px); line-height:1.4; margin:0 0 8px;}
+.doc > h1 + p{margin-top:0;}
+.doc h2{
+  font-size:clamp(18px,3.4vw,21px); margin:44px 0 14px; padding-left:13px;
+  border-left:4px solid var(--brand); line-height:1.4;
+}
+.doc h3{font-size:17px; margin:28px 0 10px; color:var(--ink);}
+.doc h4{font-size:16px; margin:22px 0 8px;}
+.doc p{margin:12px 0; color:var(--ink-2);}
+.doc strong{color:var(--ink); font-weight:700;}
+.doc em{font-style:normal; color:var(--ink-3); font-size:14px;}
+.doc hr{border:0; height:1px; background:var(--line); margin:34px 0;}
+.doc code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:.88em;
+  background:var(--brand-soft); color:var(--brand); padding:2px 6px; border-radius:5px;}
+.doc ul.list, .doc ol.list{margin:12px 0; padding-left:22px; color:var(--ink-2);}
+.doc ul.list li, .doc ol.list li{margin:7px 0; padding-left:2px;}
+.doc ul.list li::marker{color:var(--brand);}
+.table-wrap{overflow-x:auto; margin:18px 0; border:1px solid var(--line); border-radius:12px; -webkit-overflow-scrolling:touch;}
+table{border-collapse:collapse; width:100%; min-width:520px; font-size:14px; line-height:1.7;}
+thead th{
+  background:var(--brand-soft); color:var(--ink); font-weight:700; text-align:left;
+  padding:11px 14px; border-bottom:1px solid var(--line); white-space:nowrap;
+}
+tbody td{padding:11px 14px; border-bottom:1px solid var(--line); color:var(--ink-2); vertical-align:top;}
+tbody tr:last-child td{border-bottom:0;}
+tbody tr:nth-child(even){background:color-mix(in srgb, var(--brand-soft) 34%, transparent);}
+td.num{white-space:nowrap; color:var(--ink-3); width:44px;}
+blockquote{
+  margin:18px 0; padding:14px 18px; background:var(--brand-soft);
+  border-left:3px solid var(--brand); border-radius:0 10px 10px 0;
+  color:var(--ink-2); font-size:14.5px; line-height:1.8;
+}
+footer{max-width:860px; margin:32px auto 0; padding:0 20px; text-align:center; color:var(--ink-3); font-size:12.5px; line-height:1.9;}
+@media (max-width:520px){
+  body{font-size:15px;}
+  .hero{padding:32px 18px 22px;}
+  .wrap{padding:0 10px; margin-top:16px;}
+  .doc{border-radius:14px; padding:22px 16px 28px;}
+  .doc h2{margin-top:34px;}
+  table{min-width:460px; font-size:13px;}
+  thead th, tbody td{padding:9px 11px;}
+}
+@media print{
+  body{background:#fff;}
+  .tabs,.notice{display:none;}
+  .doc{display:block !important; border:0; box-shadow:none; padding:0; margin-bottom:40px;}
+  .table-wrap{overflow:visible;}
+  table{min-width:0; font-size:11px;}
+  h2{page-break-after:avoid;}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="brand">菇事通 · 合规文档</div>
+  <h1>用户隐私政策<small>与《个人信息收集清单》</small></h1>
+  <p class="meta">版本 V1.0 ｜ 生效日期 2026 年 12 月 4 日 ｜ 适用于菇事通微信小程序</p>
+  <div class="notice">发布前请替换文中【】标注的运营者信息，并核对收集清单第九节的待确认事项</div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-target="doc-privacy">用户隐私政策</button>
+  <button class="tab" data-target="doc-list">个人信息收集清单</button>
+</nav>
+
+<main class="wrap">
+  <article id="doc-privacy" class="doc active">
+<h1>菇事通微信小程序 用户隐私政策</h1>
+<p><strong>版本号</strong>：V1.0 <strong>生效日期</strong>：2026 年 12 月 4 日 <strong>最近更新</strong>：2026 年 12 月 4 日 <strong>适用产品</strong>：菇事通微信小程序（以下简称"本小程序"）</p>
+<blockquote><strong>发布前必须替换的 5 处占位内容</strong>（正式发布前请逐项替换，替换后删除本段）：<br/>1. 运营者全称：<code>【运营者全称，须与营业执照一致】</code><br/>2. 注册地址：<code>【注册地址】</code><br/>3. 个人信息保护负责人及联系方式：<code>【姓名 / 手机号 / 邮箱】</code><br/>4. 客服电话与工作时间：<code>【电话 / 服务时间】</code><br/>5. 数据存储地域说明中的服务器所在地：<code>【如：内蒙古自治区乌兰察布市】</code></blockquote>
+<hr/>
+<h2 data-toc="1">引言</h2>
+<p>菇事通是一款面向食用菌种植与加工单位内部的<strong>生产管理工作台</strong>，用于员工考勤、阶段计件、工资核算、人员档案与生产数据管理。本小程序的核心服务对象为<strong>已录入本单位人事档案的在职员工</strong>，不面向社会公众开放注册；招聘报名功能仅面向经单位发布二维码的应聘者开放。</p>
+<p>我们深知个人信息对你的重要性，并将严格按照《中华人民共和国个人信息保护法》《中华人民共和国网络安全法》《中华人民共和国数据安全法》《中华人民共和国劳动合同法》以及《信息安全技术 个人信息安全规范》（GB/T 35273）等法律法规和标准处理你的个人信息。</p>
+<p><strong>请你在使用本小程序前仔细阅读并充分理解本政策，特别是以加粗形式标注的条款。</strong> 当你勾选"我已阅读并同意《用户隐私政策》和《个人信息收集清单》"并完成登录时，即表示你已理解并同意我们按照本政策处理你的个人信息。</p>
+<p>本政策与《菇事通个人信息收集清单》共同构成我们对你的个人信息处理规则，两份文件应同时阅读。</p>
+<hr/>
+<h2 data-toc="1">第一条 我们是谁</h2>
+<p>1.1 本小程序的运营者（个人信息处理者）为：<code>【运营者全称】</code>，注册地址：<code>【注册地址】</code>。</p>
+<p>1.2 我们已指定个人信息保护负责人，负责监督个人信息处理活动、受理你的权利请求与投诉。联系方式：</p>
+<ul class="list">
+<li>负责人：<code>【姓名】</code></li>
+<li>电话：<code>【手机号】</code></li>
+<li>邮箱：<code>【邮箱】</code></li>
+<li>通信地址：<code>【地址】</code></li>
+</ul>
+<p>1.3 本小程序的使用单位（你的用人单位）为独立的人事管理主体。你的考勤、计件、薪酬等业务数据由该单位录入与使用，我们按该单位的指示处理数据。若你对数据内容本身有异议，请优先联系所在单位的人事或财务部门。<code>【若运营者与用人单位为同一主体（即单位自建自用），请将本条改写为："我们既是本系统的运营者，也是你的用人单位，对你的个人信息处理承担全部责任。"】</code></p>
+<hr/>
+<h2 data-toc="1">第二条 我们收集哪些个人信息</h2>
+<p>我们遵循<strong>最小必要</strong>原则：只收集实现具体业务功能所必需的信息，不收集与业务无关的信息。</p>
+<h3>2.1 收集场景总览</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>序号</th><th>业务场景</th><th>收集的信息</th><th>是否必需</th><th>收集方式</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>账号注册与实名核验</td><td>姓名、身份证号码、手机号码、所属部门、工号、登录密码</td><td>必需（不提供将无法使用本小程序）</td><td>你本人在注册页填写，或由单位人事在后台代为建档</td></tr>
+<tr><td class="num">2</td><td>登录与身份识别</td><td>身份证号码、所属部门、密码</td><td>必需</td><td>你本人填写</td></tr>
+<tr><td class="num">3</td><td>人事档案查询</td><td>姓名、工号、部门、岗位、入职日期、在职状态</td><td>必需（由单位人事录入）</td><td>单位录入，你仅可查看</td></tr>
+<tr><td class="num">4</td><td>考勤记录查询</td><td>出勤日期、上下班时间、出勤状态、请假/加班记录</td><td>必需（由单位考勤数据生成）</td><td>单位录入或考勤设备导入，你仅可查看</td></tr>
+<tr><td class="num">5</td><td>阶段计件与产量</td><td>工序名称、批次、数量、单价、计件金额、作业日期</td><td>必需（由单位录入）</td><td>单位录入，你仅可查看</td></tr>
+<tr><td class="num">6</td><td>工资与借调核算</td><td>应发工资、扣款项目、实发金额、借调工时与补贴</td><td>必需（由单位财务核算）</td><td>单位录入，你仅可查看</td></tr>
+<tr><td class="num">7</td><td>意见反馈</td><td>反馈内容、联系方式（选填）、页面路径、小程序版本号</td><td>非必需（你可选择不提交）</td><td>你本人主动填写</td></tr>
+<tr><td class="num">8</td><td>招聘报名（扫码登记）</td><td>姓名、手机号码、身份证号码（选填）、年龄、居住地址、简历文件</td><td>非必需（仅在你主动报名时收集）</td><td>你本人主动填写并上传</td></tr>
+<tr><td class="num">9</td><td>账号安全与设备管理</td><td>设备标识符、设备型号、操作系统类型、登录时间、登录 IP 地址、浏览器标识（User-Agent）</td><td>必需（用于账号安全与防代打卡）</td><td>系统自动采集</td></tr>
+</tbody></table></div>
+<h3>2.2 账号注册与实名核验</h3>
+<p>本小程序采用<strong>实名账号制</strong>。为将线上数据与单位人事档案准确对应，避免同名同姓导致工资、计件数据错配，我们需要收集你的<strong>姓名、身份证号码、手机号码、所属部门</strong>，并由你自行设置登录密码。</p>
+<ul class="list">
+<li><strong>身份证号码</strong>用于唯一标识你的用工身份，与单位人事档案、社保及工资发放记录核对。这是本小程序能够准确归集你个人考勤与工资数据的前提。</li>
+<li><strong>手机号码</strong>用于账号找回、异常登录提醒，以及在必要时由人事部门与你联系。</li>
+<li>你的登录密码经<strong>不可逆加密算法（bcrypt）</strong>处理后存储，我们<strong>无法查看你的明文密码</strong>。请勿将密码告知他人。</li>
+</ul>
+<p>若你拒绝提供上述信息，我们将无法为你建立实名账号，你也就无法使用本小程序的查询功能。此时你仍可通过线下方式向所在单位人事部门查询考勤与工资信息。</p>
+<h3>2.3 人事档案、考勤、计件与薪酬数据</h3>
+<p>上述数据由你的用人单位（人事、财务、生产管理人员）在本系统后台录入或批量导入。你在本小程序中<strong>仅具备查看权限</strong>，不能自行修改。我们收集这些数据的目的是：</p>
+<ol class="list">
+<li>向你本人提供考勤、计件产量与工资明细的查询服务；</li>
+<li>支持单位完成内部核算、对账与工资发放；</li>
+<li>生成单位内部的生产统计报表。</li>
+</ol>
+<p>我们<strong>不会</strong>将这些数据用于广告推送、用户画像、信用评估或任何与人力资源管理无关的用途。</p>
+<h3>2.4 意见反馈</h3>
+<p>当你提交意见或问题反馈时，我们会收集你填写的反馈内容、可选填的联系方式，以及提交时的页面路径与小程序版本号（用于定位问题）。反馈记录会关联你的账号，以便人事或技术人员回复。</p>
+<h3>2.5 招聘报名（如你通过扫码主动登记）</h3>
+<p>若你通过单位发布的招聘二维码主动填写报名信息，我们会收集你提交的姓名、手机号、身份证号（选填）、年龄、居住地址及上传的简历文件。这些信息仅用于招聘筛选与录用沟通；<strong>未录用者的报名信息将在招聘结束后 6 个月内删除</strong>，你也可随时联系我们提前删除。</p>
+<h3>2.6 账号安全与设备信息</h3>
+<p>为保障账号安全、识别异常登录并防止考勤代打卡，系统会自动记录以下信息：</p>
+<ul class="list">
+<li>设备标识符（由小程序本地生成并存储的随机字符串，<strong>不是</strong>手机的 IMEI、MAC 地址等硬件唯一标识）</li>
+<li>设备型号、操作系统类型、小程序版本号</li>
+<li>登录时间、登录 IP 地址、网络请求标识（User-Agent）</li>
+<li>账号与设备的绑定关系（一个账号默认绑定一台常用设备，更换设备需重新核验）</li>
+</ul>
+<h3>2.7 我们不会收集的信息</h3>
+<p>为避免误解，我们明确说明，<strong>本小程序当前版本不会收集</strong>：</p>
+<ul class="list">
+<li>你的精确地理位置（不申请定位权限，不记录打卡坐标）</li>
+<li>你的通讯录、短信、通话记录</li>
+<li>你的相册照片、摄像头画面、麦克风录音</li>
+<li>你的人脸、指纹、声纹等生物识别信息</li>
+<li>你的微信昵称、头像、好友关系（本小程序不使用微信授权登录）</li>
+<li>你的消费记录、浏览历史、应用安装列表</li>
+</ul>
+<p>若未来因业务需要新增上述任一信息的收集，我们将<strong>单独向你告知</strong>并重新征得你的明示同意，同时更新本政策。</p>
+<hr/>
+<h2 data-toc="1">第三条 敏感个人信息的处理</h2>
+<p>3.1 根据《个人信息保护法》第二十八条，<strong>身份证号码、银行账户信息属于敏感个人信息</strong>。我们处理你的身份证号码，具备特定的目的和充分的必要性：</p>
+<ul class="list">
+<li><strong>特定目的</strong>：唯一、准确地识别你的用工身份，确保考勤、计件与工资数据归属正确，防止他人冒用身份查询他人薪酬。</li>
+<li><strong>必要性</strong>：在农业用工场景中，同名同姓、身份证登记信息与口头称呼不一致的情况较为普遍，仅凭姓名与工号无法可靠区分，可能直接导致工资错发。</li>
+</ul>
+<p>3.2 对敏感个人信息，我们采取以下严格保护措施：</p>
+<ul class="list">
+<li>仅在实名核验与账号匹配环节使用，<strong>不在任何页面完整展示</strong>（展示时脱敏为"500***********1234"形式）；</li>
+<li>传输过程使用 TLS 加密，存储于访问受控的数据库，仅授权管理员可访问；</li>
+<li>不向任何第三方提供，法律法规另有规定的除外。</li>
+</ul>
+<p>3.3 我们将在收集你的身份证号码前，通过<strong>独立弹窗</strong>取得你的单独同意。你可以拒绝，但拒绝后将无法完成实名核验与账号注册。</p>
+<p>3.4 如你所在单位通过本系统发放工资，可能需要收集你的<strong>银行账户信息（户名、开户行、银行卡号）</strong>，仅用于工资代发。该信息由单位财务单独收集并保管，同样适用本条保护措施。<code>【如实际不涉及银行卡，请删除本条】</code></p>
+<hr/>
+<h2 data-toc="1">第四条 我们如何使用个人信息</h2>
+<p>4.1 我们仅在下列目的范围内使用你的个人信息，<strong>不会超出与收集目的无关的范围</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>使用目的</th><th>具体说明</th></tr></thead><tbody>
+<tr><td>身份识别与账号服务</td><td>完成注册、登录、密码找回、设备核验</td></tr>
+<tr><td>数据查询与展示</td><td>向你展示本人的考勤、计件、工资、借调等记录</td></tr>
+<tr><td>内部核算</td><td>支持单位完成工资核算、成本统计与生产分析</td></tr>
+<tr><td>安全保障</td><td>识别异常登录、防止账号盗用与考勤代打卡、排查系统故障</td></tr>
+<tr><td>争议处理</td><td>在你与单位就考勤或工资发生争议时，提供数据核对依据</td></tr>
+<tr><td>法定义务</td><td>履行劳动用工、工资支付、税务等法律法规规定的义务</td></tr>
+</tbody></table></div>
+<p>4.2 我们<strong>不会</strong>：</p>
+<ul class="list">
+<li>将你的个人信息用于商业营销、广告定向投放；</li>
+<li>基于你的个人信息进行自动化决策并据此对你作出重大影响决定（如自动扣款、自动处罚）；</li>
+<li>出售你的个人信息；</li>
+<li>将你的工资、考勤数据用于与人力资源管理无关的分析。</li>
+</ul>
+<p>4.3 若需将个人信息用于本政策未载明的其他目的，我们将再次告知并取得你的同意。</p>
+<hr/>
+<h2 data-toc="1">第五条 设备权限与本地存储</h2>
+<h3>5.1 微信小程序权限</h3>
+<p>本小程序当前版本<strong>不申请</strong>以下微信权限：位置信息、相册、摄像头、麦克风、通讯录、剪贴板读取、微信手机号快速验证。</p>
+<p>如后续版本因业务需要申请上述权限，我们将在调用前通过微信标准授权弹窗说明用途，你可以随时在微信"设置—小程序—菇事通—权限管理"中关闭授权。</p>
+<h3>5.2 本地缓存（Storage）</h3>
+<p>为提升使用体验，本小程序会在你的设备本地存储以下数据：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>存储内容</th><th>用途</th><th>保存方式</th></tr></thead><tbody>
+<tr><td>登录凭证（token）</td><td>免重复登录</td><td>本地缓存，退出登录或凭证过期时清除</td></tr>
+<tr><td>主题与显示偏好</td><td>记住你的界面设置</td><td>本地缓存，可随时清除</td></tr>
+<tr><td>最近浏览的生产数据</td><td>减少重复加载</td><td>本地缓存，可随时清除</td></tr>
+</tbody></table></div>
+<p>你可以通过微信"设置—通用—存储空间"清除小程序缓存。清除后不影响账号与业务数据，仅需重新登录。</p>
+<h3>5.3 我们不使用第三方统计或广告 SDK</h3>
+<p>本小程序未集成第三方广告、行为分析、崩溃统计类 SDK。若未来集成，我们将在本政策中列明 SDK 名称、运营方、收集的信息类型及其隐私政策链接，并重新征得你的同意。</p>
+<hr/>
+<h2 data-toc="1">第六条 委托处理、共享、转让与公开披露</h2>
+<h3>6.1 委托处理</h3>
+<p>我们委托以下服务商提供技术支持，他们仅能按照我们的指示处理数据，不得超范围使用：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>受托方</th><th>处理事项</th><th>处理的信息</th></tr></thead><tbody>
+<tr><td>阿里云计算有限公司</td><td>云服务器与数据库托管、数据备份</td><td>全部业务数据（加密传输，服务器位于中国境内）</td></tr>
+<tr><td>深圳市腾讯计算机系统有限公司</td><td>微信小程序运行环境与审核</td><td>小程序运行所必需的信息，具体以其平台规则为准</td></tr>
+</tbody></table></div>
+<h3>6.2 共享</h3>
+<p>除下列情形外，我们<strong>不会向任何第三方共享</strong>你的个人信息：</p>
+<ol class="list">
+<li><strong>向你的用人单位提供</strong>：你的考勤、计件、工资等数据本就是该单位的人事管理数据，单位人事、财务及经授权管理人员可依职权查看；</li>
+<li><strong>取得你的单独同意</strong>：在明确告知接收方名称、联系方式、处理目的与信息种类后，取得你的单独同意；</li>
+<li><strong>法定情形</strong>：根据法律法规、司法或行政机关强制性要求，我们可能披露必要信息，并在法律允许范围内告知你。</li>
+</ol>
+<h3>6.3 转让</h3>
+<p>如发生合并、分立、解散、被宣告破产等情形，需要转移个人信息的，我们将告知你接收方的名称与联系方式，并要求接收方继续履行本政策义务；接收方变更原处理目的或方式的，将重新取得你的同意。</p>
+<h3>6.4 公开披露</h3>
+<p>我们<strong>不会公开披露</strong>你的个人信息。因法律程序必须公开披露的，将履行法定告知义务。</p>
+<hr/>
+<h2 data-toc="1">第七条 个人信息如何存储</h2>
+<p>7.1 <strong>存储地域</strong>：你的个人信息存储于中国境内的云服务器（<code>【如：内蒙古自治区乌兰察布市】</code>），<strong>不会传输至境外</strong>。</p>
+<p>7.2 <strong>存储期限</strong>：我们仅在实现处理目的所必需的最短期限内保存你的个人信息：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>信息类型</th><th>保存期限</th><th>依据</th></tr></thead><tbody>
+<tr><td>账号信息（姓名、身份证号、手机号、密码）</td><td>在职期间持续保存；离职后 2 年</td><td>《劳动合同法》第五十条（劳动合同文本至少保存 2 年备查）、《劳动合同法实施条例》第八条（建立职工名册备查）</td></tr>
+<tr><td>考勤与计件记录</td><td>在职期间及离职后 2 年</td><td>《工资支付暂行规定》第六条（工资支付记录至少保存 2 年）</td></tr>
+<tr><td>工资与借调核算记录</td><td>离职后不少于 2 年</td><td>同上</td></tr>
+<tr><td>系统运行日志（登录 IP、时间）</td><td>不少于 6 个月，最长 12 个月</td><td>《网络安全法》第二十一条</td></tr>
+<tr><td>意见反馈记录</td><td>处理完毕后 1 年</td><td>服务纠纷处理需要</td></tr>
+<tr><td>招聘报名信息（未录用）</td><td>招聘结束后 6 个月</td><td>最小必要原则</td></tr>
+</tbody></table></div>
+<p>超出上述期限后，我们将对你的个人信息进行<strong>删除或匿名化处理</strong>。匿名化后的数据无法识别到特定个人，不再属于个人信息。</p>
+<p>7.3 法律法规另有更长保存要求的（如劳动争议仲裁时效、税务凭证保存年限），从其规定。</p>
+<hr/>
+<h2 data-toc="1">第八条 我们如何保护个人信息</h2>
+<p>8.1 <strong>传输安全</strong>：小程序与服务器之间的全部通信采用 HTTPS（TLS 1.2 及以上）加密；服务器仅开放必要端口，数据库不对公网暴露。</p>
+<p>8.2 <strong>存储安全</strong>：登录密码采用 bcrypt 单向哈希存储，不可逆；数据库账号按最小权限分配，仅应用服务可访问；生产数据每日自动备份并保留 7 天，备份文件独立存放。</p>
+<p>8.3 <strong>访问控制</strong>：按岗位角色划分数据权限，员工仅能查看本人数据；管理员操作留痕，关键数据修改记录操作人、时间与修改前后内容。</p>
+<p>8.4 <strong>安全审计</strong>：定期检查异常登录、批量导出等风险行为；发现账号异常时及时冻结并通知本人。</p>
+<p>8.5 <strong>应急处置</strong>：一旦发生或可能发生个人信息泄露、篡改、丢失，我们将立即启动应急预案、采取补救措施，并按《个人信息保护法》第五十七条的要求，<strong>及时告知你</strong>泄露的信息种类、原因、可能的危害及你可采取的补救措施，同时向监管部门报告。</p>
+<p>8.6 <strong>请你配合</strong>：请妥善保管账号密码，不要在公共设备上勾选"记住登录"，不要将账号借予他人使用。因你主动泄露凭证导致的损失，需自行承担相应责任。</p>
+<p><strong>请注意：互联网环境并非绝对安全。尽管我们已采取上述措施，仍无法完全排除风险。如你发现账号异常，请立即联系我们。</strong></p>
+<hr/>
+<h2 data-toc="1">第九条 你的权利</h2>
+<p>依据《个人信息保护法》第四章，你对自己的个人信息享有以下权利，我们承诺不因你行使权利而对你作出不利对待。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>权利</th><th>你可以做什么</th><th>如何行使</th></tr></thead><tbody>
+<tr><td><strong>知情权、决定权</strong></td><td>了解我们如何处理你的信息，限制或拒绝处理</td><td>阅读本政策；联系我们</td></tr>
+<tr><td><strong>查阅、复制权</strong></td><td>查看你的账号信息与业务数据，获取副本</td><td>小程序内"我的"页面自助查看；如需导出副本，联系人事部门或我们</td></tr>
+<tr><td><strong>更正、补充权</strong></td><td>发现姓名、手机号等信息有误时要求更正</td><td>联系单位人事部门更正；账号信息可联系我们</td></tr>
+<tr><td><strong>删除权</strong></td><td>在处理目的已实现、你撤回同意、我们违法处理等情形下要求删除</td><td>联系我们，我们将在核验身份后处理</td></tr>
+<tr><td><strong>撤回同意权</strong></td><td>撤回此前给出的同意</td><td>联系我们；撤回后我们将停止相应处理，但不影响撤回前已进行的处理</td></tr>
+<tr><td><strong>注销账号权</strong></td><td>注销你的小程序账号</td><td>联系人事部门或我们提交注销申请，<strong>15 个工作日内</strong>完成</td></tr>
+<tr><td><strong>可携带权</strong></td><td>请求将你的个人信息转移至你指定的其他处理者</td><td>联系我们，符合国家网信部门规定条件的，我们提供转移途径</td></tr>
+<tr><td><strong>要求解释说明权</strong></td><td>要求我们解释个人信息处理规则</td><td>联系我们</td></tr>
+<tr><td><strong>投诉举报权</strong></td><td>对我们的处理行为提出投诉</td><td>见第十一条</td></tr>
+</tbody></table></div>
+<p><strong>响应时限</strong>：我们将在收到你的请求并核验身份后 <strong>15 个工作日内</strong>答复。对于合理的请求，我们原则上不收取费用；但对于多次重复、超出合理限度的请求，我们可能收取必要成本费用或说明拒绝理由。</p>
+<p><strong>以下情形我们可能无法响应</strong>：与国家安全、国防安全直接相关的；与公共安全、公共卫生、重大公共利益直接相关的；与犯罪侦查、起诉、审判和判决执行直接相关的；有充分证据表明你存在恶意或滥用权利的；响应请求将导致你或其他个人、组织的合法权益受到严重损害的。</p>
+<p><strong>账号注销的后果</strong>：注销后你将无法再登录本小程序，账号内的查询记录将被删除或匿名化。但依据法律法规或劳动争议处理需要必须保留的考勤、工资记录，我们将在法定期限内继续保存，期满后删除。<strong>注销不影响你与用人单位之间基于劳动关系产生的权利义务。</strong></p>
+<hr/>
+<h2 data-toc="1">第十条 未成年人保护</h2>
+<p>10.1 本小程序为用工单位内部管理工具，<strong>不面向未成年人提供服务</strong>。依据《劳动法》第十五条，我们不允许未满 16 周岁的未成年人注册使用。</p>
+<p>10.2 对于 16 周岁以上未满 18 周岁的未成年工，我们依据《未成年工特殊保护规定》采取特殊保护：仅收集岗位管理所必需的信息，不安排其从事禁忌劳动相关的计件任务；涉及敏感个人信息的，取得其本人的单独同意，并将相关规则同时告知其监护人。</p>
+<p>10.3 若我们发现在未取得监护人同意的情况下收集了未成年人信息，将尽快删除相关数据。</p>
+<hr/>
+<h2 data-toc="1">第十一条 本政策的更新</h2>
+<p>11.1 我们可能因业务调整、法律法规变化或技术升级而更新本政策。更新后的政策将在小程序内公布，并标注新的更新日期与版本号。</p>
+<p>11.2 对于<strong>重大变更</strong>（如处理目的、处理方式、信息种类发生实质变化，或接收方发生变更），我们将通过小程序弹窗、站内公告或短信等显著方式通知你，并重新取得你的同意。</p>
+<p>11.3 你可以在小程序"我的—关于—隐私政策"中随时查阅本政策的历史版本。</p>
+<p>11.4 若你不同意更新后的政策，可以停止使用本小程序并申请注销账号；继续使用将视为你接受更新后的政策。</p>
+<hr/>
+<h2 data-toc="1">第十二条 如何联系我们</h2>
+<p>如你对本政策有任何疑问、意见、建议，或需要行使上述权利、投诉举报，可通过以下方式联系我们：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>渠道</th><th>信息</th></tr></thead><tbody>
+<tr><td>个人信息保护负责人</td><td><code>【姓名】</code></td></tr>
+<tr><td>联系电话</td><td><code>【手机号】</code>（服务时间：<code>【如：工作日 9:00—18:00】</code>）</td></tr>
+<tr><td>电子邮箱</td><td><code>【邮箱】</code></td></tr>
+<tr><td>通信地址</td><td><code>【地址】</code></td></tr>
+<tr><td>小程序内入口</td><td>我的 → 意见反馈</td></tr>
+</tbody></table></div>
+<p>我们将在收到你的诉求后 <strong>15 个工作日内</strong>回复。</p>
+<p><strong>如果你认为我们的处理行为损害了你的合法权益，且与我们协商未果，你可以向以下机构投诉举报：</strong></p>
+<ul class="list">
+<li>网信部门违法和不良信息举报中心：<code>12377</code>（www.12377.cn）</li>
+<li>工业和信息化部电信用户申诉受理中心：<code>12300</code></li>
+<li>你所在地的市场监督管理部门：<code>12315</code></li>
+<li>向人民法院提起诉讼（你所在地或我们所在地有管辖权的人民法院）</li>
+</ul>
+<hr/>
+<h2 data-toc="1">第十三条 关键词定义</h2>
+<ul class="list">
+<li><strong>个人信息</strong>：以电子或其他方式记录的与已识别或可识别的自然人有关的各种信息，不包括匿名化处理后的信息。</li>
+<li><strong>敏感个人信息</strong>：一旦泄露或非法使用，容易导致自然人的人格尊严受到侵害或人身、财产安全受到危害的个人信息，包括生物识别、宗教信仰、特定身份、医疗健康、金融账户、行踪轨迹等信息，以及不满 14 周岁未成年人的个人信息。</li>
+<li><strong>个人信息处理</strong>：包括个人信息的收集、存储、使用、加工、传输、提供、公开、删除等。</li>
+<li><strong>匿名化</strong>：个人信息经过处理无法识别特定自然人且不能复原的过程。</li>
+<li><strong>去标识化</strong>：个人信息经过处理，使其在不借助额外信息的情况下无法识别特定自然人的过程。</li>
+<li><strong>设备标识符</strong>：本小程序在本机生成并保存的随机字符串，用于识别登录设备，不涉及手机硬件唯一编号。</li>
+</ul>
+<hr/>
+<h2 data-toc="1">附：政策要点速览（便于阅读，不构成独立条款）</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>你可能会问</th><th>答案</th></tr></thead><tbody>
+<tr><td>为什么要身份证号？</td><td>唯一确认你的用工身份，避免同名导致工资数据错配。仅用于核验，页面展示时脱敏。</td></tr>
+<tr><td>会不会定位打卡？</td><td>当前版本不申请定位权限，不记录位置。</td></tr>
+<tr><td>会不会看我的相册/通讯录？</td><td>不会，本小程序不申请这些权限。</td></tr>
+<tr><td>工资数据给谁看？</td><td>你本人、单位人事/财务及经授权管理人员。不对外共享。</td></tr>
+<tr><td>数据存在哪里？</td><td>中国境内云服务器，不出境。</td></tr>
+<tr><td>离职后数据怎么办？</td><td>依法保存 2 年后删除或匿名化。</td></tr>
+<tr><td>怎么注销账号？</td><td>联系人事部门或我们，15 个工作日内完成。</td></tr>
+</tbody></table></div>
+<hr/>
+<p><em>本政策自 2026 年 12 月 4 日起生效。</em></p>
+  </article>
+  <article id="doc-list" class="doc">
+<h1>菇事通微信小程序 个人信息收集清单</h1>
+<p><strong>版本号</strong>：V1.0 <strong>生效日期</strong>：2026 年 12 月 4 日 <strong>配套文件</strong>：《菇事通用户隐私政策》</p>
+<hr/>
+<h2 data-toc="1">一、清单说明</h2>
+<ol class="list">
+<li>本清单逐项列明菇事通微信小程序（以下简称"本小程序"）收集的个人信息，是《菇事通用户隐私政策》第二条的细化说明，两份文件具有同等效力。</li>
+<li><strong>"必需"</strong> 指不提供该信息将无法实现对应业务功能；<strong>"非必需"</strong> 指你可以拒绝提供，且不影响其他功能的使用。</li>
+<li>本清单依据本系统当前实际运行的数据结构编制。系统新增功能涉及新的信息类型时，本清单将同步更新。</li>
+<li>表格中标注 <code>⚠️</code> 的条目为<strong>需运营者确认后定稿</strong>的内容，请勿直接对外发布。</li>
+</ol>
+<hr/>
+<h2 data-toc="1">二、按业务场景列明的收集清单</h2>
+<h3>场景 1｜账号注册与实名核验</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>你首次使用本小程序，在注册页提交信息时</td></tr>
+<tr><td>收集方式</td><td>你本人主动填写；或由单位人事在管理后台代为建档后你首次登录确认</td></tr>
+<tr><td>信息项</td><td>姓名、身份证号码、手机号码、所属部门、工号、登录密码</td></tr>
+<tr><td>是否必需</td><td>必需。不提供将无法建立实名账号，无法使用任何查询功能</td></tr>
+<tr><td>使用目的</td><td>① 唯一识别你的用工身份，将线上数据与人事档案准确对应；② 防止同名同姓导致考勤、计件、工资数据错配；③ 账号找回与异常登录提醒；④ 与单位人事、财务记录核对</td></tr>
+<tr><td>处理方式</td><td>存储于中国境内数据库；密码经 bcrypt 单向哈希后存储；身份证号在页面展示时脱敏</td></tr>
+<tr><td>保存期限</td><td>在职期间持续保存；离职后 2 年</td></tr>
+<tr><td>是否共享</td><td>不向第三方共享；你的用人单位作为人事管理主体可依职权查看</td></tr>
+<tr><td>是否敏感个人信息</td><td><strong>是</strong>（身份证号码），需单独同意</td></tr>
+</tbody></table></div>
+<p><strong>身份证号码必要性说明（可直接用于审核答复）</strong>：</p>
+<blockquote>本小程序为用工单位内部生产管理系统，员工数据与工资发放直接挂钩。农业用工场景中同名同姓、身份信息与口头称呼不一致的情况较为普遍，仅凭姓名与工号无法可靠区分，可能导致工资错发、数据串号。因此以身份证号码作为唯一身份标识，仅用于实名核验与数据归属匹配，不作为其他用途，且页面展示时全程脱敏。</blockquote>
+<h3>场景 2｜登录与身份识别</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>每次登录</td></tr>
+<tr><td>信息项</td><td>身份证号码、所属部门、登录密码、设备标识符</td></tr>
+<tr><td>是否必需</td><td>必需</td></tr>
+<tr><td>使用目的</td><td>验证身份、维持登录状态、识别非常用设备</td></tr>
+<tr><td>保存期限</td><td>登录日志保存 6—12 个月</td></tr>
+</tbody></table></div>
+<h3>场景 3｜人事档案查询</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>你进入"人员/我的"页面查看个人信息</td></tr>
+<tr><td>信息来源</td><td>单位人事部门录入，你仅可查看，不能自行修改</td></tr>
+<tr><td>信息项</td><td>姓名、工号、部门、岗位、入职日期、在职状态、联系方式</td></tr>
+<tr><td>是否必需</td><td>必需（由单位提供）</td></tr>
+<tr><td>使用目的</td><td>供你核对本人档案信息，发现问题及时向人事部门反馈</td></tr>
+<tr><td>保存期限</td><td>在职期间；离职后 2 年</td></tr>
+</tbody></table></div>
+<h3>场景 4｜考勤记录查询</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>你进入"考勤"页面查看出勤情况</td></tr>
+<tr><td>信息来源</td><td>单位考勤数据导入或管理人员录入</td></tr>
+<tr><td>信息项</td><td>出勤日期、上班时间、下班时间、出勤状态、请假类型与时长、加班时长、备注</td></tr>
+<tr><td>是否必需</td><td>必需（由单位提供）</td></tr>
+<tr><td>使用目的</td><td>供你核对本人出勤记录，作为工资核算依据</td></tr>
+<tr><td>保存期限</td><td>在职期间及离职后 2 年（《工资支付暂行规定》第六条）</td></tr>
+<tr><td>特别说明</td><td><strong>不包含</strong>打卡定位坐标、人脸照片、指纹等生物识别信息</td></tr>
+</tbody></table></div>
+<h3>场景 5｜阶段计件与产量查询</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>你进入"计件"页面查看产量与计件工资</td></tr>
+<tr><td>信息来源</td><td>生产管理人员按批次录入</td></tr>
+<tr><td>信息项</td><td>工序名称、生产批次、完成数量、单价、计件金额、作业日期、班组</td></tr>
+<tr><td>是否必需</td><td>必需（由单位提供）</td></tr>
+<tr><td>使用目的</td><td>供你核对本人计件产量与应得计件工资</td></tr>
+<tr><td>保存期限</td><td>在职期间及离职后 2 年</td></tr>
+</tbody></table></div>
+<h3>场景 6｜工资与借调核算查询</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>你进入"工资/借调"页面查看核算结果</td></tr>
+<tr><td>信息来源</td><td>单位财务核算后录入</td></tr>
+<tr><td>信息项</td><td>计薪周期、应发工资、各项扣款、实发金额、借调单位、借调工时、借调补贴</td></tr>
+<tr><td>是否必需</td><td>必需（由单位提供）</td></tr>
+<tr><td>使用目的</td><td>向你本人披露工资构成，支持工资核对与争议处理</td></tr>
+<tr><td>保存期限</td><td>离职后不少于 2 年</td></tr>
+<tr><td>是否涉及银行账户</td><td>⚠️ <strong>需确认</strong>：若系统内录入银行卡号用于代发工资，须在此列明"户名、开户行、银行卡号"，并按敏感个人信息保护；若不涉及，请在此处明确写"本系统不收集银行卡信息，工资由单位线下发放"</td></tr>
+</tbody></table></div>
+<h3>场景 7｜意见反馈</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>你主动在"意见反馈"页提交内容时</td></tr>
+<tr><td>信息项</td><td>反馈内容（必填）、联系方式（选填）、提交页面路径、小程序版本号、账号标识</td></tr>
+<tr><td>是否必需</td><td>非必需，你可选择不提交</td></tr>
+<tr><td>使用目的</td><td>定位并解决你反馈的问题、回复你的咨询</td></tr>
+<tr><td>保存期限</td><td>处理完毕后 1 年</td></tr>
+<tr><td>特别说明</td><td>当前版本不支持上传图片，如后续开放图片上传，须补充说明相册/摄像头权限用途</td></tr>
+</tbody></table></div>
+<h3>场景 8｜招聘报名（扫码登记）</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>你主动扫描单位发布的招聘二维码并提交报名表</td></tr>
+<tr><td>信息项</td><td>姓名、手机号码、身份证号码（选填）、年龄、居住地址、简历文件</td></tr>
+<tr><td>是否必需</td><td>非必需，仅在你主动报名时收集</td></tr>
+<tr><td>使用目的</td><td>招聘筛选、面试沟通、录用建档</td></tr>
+<tr><td>保存期限</td><td>未录用者：招聘结束后 6 个月内删除；已录用者：转入人事档案</td></tr>
+<tr><td>是否敏感个人信息</td><td>身份证号码为敏感个人信息，需单独同意</td></tr>
+</tbody></table></div>
+<h3>场景 9｜账号安全与设备管理（自动采集）</h3>
+<div class="table-wrap"><table>
+<thead><tr><th>项目</th><th>内容</th></tr></thead><tbody>
+<tr><td>触发时机</td><td>你登录及使用本小程序过程中自动记录</td></tr>
+<tr><td>信息项</td><td>设备标识符（本机生成的随机字符串）、设备型号、操作系统类型、小程序版本号、登录时间、登录 IP 地址、网络请求标识（User-Agent）、账号与设备的绑定关系</td></tr>
+<tr><td>是否必需</td><td>必需（安全保障所必需，无法关闭）</td></tr>
+<tr><td>使用目的</td><td>① 识别异常登录、防止账号被盗用；② 防止考勤代打卡；③ 排查系统故障与性能问题；④ 满足《网络安全法》日志留存要求</td></tr>
+<tr><td>保存期限</td><td>日志类 6—12 个月；设备绑定关系随账号存续</td></tr>
+<tr><td>特别说明</td><td>设备标识符<strong>不是</strong>手机 IMEI、MAC、IDFA 等硬件唯一标识，不用于跨应用追踪</td></tr>
+</tbody></table></div>
+<hr/>
+<h2 data-toc="1">三、我们明确不收集的信息</h2>
+<p>以下信息本小程序<strong>当前版本不收集、不申请权限、不读取</strong>：</p>
+<div class="table-wrap"><table>
+<thead><tr><th>信息类型</th><th>状态</th><th>说明</th></tr></thead><tbody>
+<tr><td>精确地理位置 / 行踪轨迹</td><td>❌ 不收集</td><td>不调用定位接口，不记录打卡坐标</td></tr>
+<tr><td>相册图片 / 视频</td><td>❌ 不收集</td><td>不调用相册接口（招聘简历上传除外，见场景 8）</td></tr>
+<tr><td>摄像头 / 人脸图像</td><td>❌ 不收集</td><td>无拍照、人脸识别功能</td></tr>
+<tr><td>麦克风 / 录音</td><td>❌ 不收集</td><td>无语音功能</td></tr>
+<tr><td>通讯录 / 通话记录 / 短信</td><td>❌ 不收集</td><td>不申请相关权限</td></tr>
+<tr><td>生物识别信息（指纹、声纹、人脸特征）</td><td>❌ 不收集</td><td>考勤数据来自管理端录入，非生物识别设备直连</td></tr>
+<tr><td>微信昵称、头像、OpenID、UnionID</td><td>❌ 不收集</td><td>不使用微信授权登录，账号体系独立</td></tr>
+<tr><td>微信手机号（快速验证组件）</td><td>❌ 不收集</td><td>手机号由你手动填写</td></tr>
+<tr><td>剪贴板内容</td><td>❌ 不读取</td><td>—</td></tr>
+<tr><td>应用安装列表</td><td>❌ 不收集</td><td>—</td></tr>
+<tr><td>消费记录、浏览历史</td><td>❌ 不收集</td><td>—</td></tr>
+</tbody></table></div>
+<hr/>
+<h2 data-toc="1">四、设备权限调用清单</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>权限</th><th>是否申请</th><th>用途</th><th>可否关闭</th></tr></thead><tbody>
+<tr><td>位置信息（wx.getLocation）</td><td>否</td><td>—</td><td>—</td></tr>
+<tr><td>相册（wx.chooseImage / chooseMedia）</td><td>否（招聘简历上传如走小程序端则需申请）</td><td>上传简历文件</td><td>可关闭，关闭后无法上传简历</td></tr>
+<tr><td>摄像头</td><td>否</td><td>—</td><td>—</td></tr>
+<tr><td>麦克风</td><td>否</td><td>—</td><td>—</td></tr>
+<tr><td>通讯录</td><td>否</td><td>—</td><td>—</td></tr>
+<tr><td>剪切板</td><td>否</td><td>—</td><td>—</td></tr>
+<tr><td>网络状态</td><td>是（系统级）</td><td>判断网络可用性、提示离线</td><td>不可关闭</td></tr>
+</tbody></table></div>
+<blockquote>说明：你可在微信"设置 → 小程序 → 菇事通 → 权限管理"中查看并管理已授权权限。</blockquote>
+<hr/>
+<h2 data-toc="1">五、本地存储清单</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>存储键（示例）</th><th>内容</th><th>用途</th><th>清除方式</th></tr></thead><tbody>
+<tr><td><code>token</code> / <code>mogu_token</code></td><td>登录凭证</td><td>免重复登录</td><td>退出登录自动清除；或清除小程序缓存</td></tr>
+<tr><td><code>theme</code></td><td>界面主题偏好</td><td>记住显示设置</td><td>清除小程序缓存</td></tr>
+<tr><td>业务数据缓存</td><td>最近查看的考勤/计件数据</td><td>加快二次加载</td><td>清除小程序缓存</td></tr>
+</tbody></table></div>
+<p>本地存储不含明文密码，不含完整身份证号码。</p>
+<hr/>
+<h2 data-toc="1">六、第三方共享与委托处理清单</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>第三方名称</th><th>合作类型</th><th>处理的信息</th><th>处理目的</th><th>隐私政策</th></tr></thead><tbody>
+<tr><td>阿里云计算有限公司</td><td>云基础设施（服务器、数据库、备份）</td><td>全部业务数据</td><td>系统托管与数据存储</td><td>见阿里云官网隐私政策</td></tr>
+<tr><td>深圳市腾讯计算机系统有限公司</td><td>小程序平台</td><td>小程序运行所必需的信息</td><td>小程序运行、审核与安全风控</td><td>见微信隐私保护指引</td></tr>
+</tbody></table></div>
+<p><strong>本小程序未接入</strong>：广告 SDK、行为分析 SDK、推送 SDK、地图 SDK、支付 SDK、人脸识别 SDK。</p>
+<hr/>
+<h2 data-toc="1">七、个人信息保存期限汇总</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>信息类型</th><th>保存期限</th><th>法律依据</th></tr></thead><tbody>
+<tr><td>账号信息（姓名、身份证号、手机号）</td><td>在职期间 + 离职后 2 年</td><td>《劳动合同法》第五十条、实施条例第八条</td></tr>
+<tr><td>考勤记录</td><td>在职期间 + 离职后 2 年</td><td>《工资支付暂行规定》第六条</td></tr>
+<tr><td>计件记录</td><td>在职期间 + 离职后 2 年</td><td>同上（作为工资计算依据）</td></tr>
+<tr><td>工资、借调核算记录</td><td>离职后不少于 2 年</td><td>同上</td></tr>
+<tr><td>登录与操作日志</td><td>6—12 个月</td><td>《网络安全法》第二十一条</td></tr>
+<tr><td>意见反馈</td><td>1 年</td><td>纠纷处理需要</td></tr>
+<tr><td>招聘报名（未录用）</td><td>6 个月</td><td>最小必要原则</td></tr>
+</tbody></table></div>
+<p>期限届满后，数据将被删除或匿名化处理；因劳动争议仲裁或诉讼需要保全的，保存至程序终结。</p>
+<hr/>
+<h2 data-toc="1">八、微信小程序后台《用户隐私保护指引》填写对照表</h2>
+<p>在微信公众平台 → 设置 → 服务内容声明 → 用户隐私保护指引中，按下列对应关系勾选并填写。<strong>用途描述可直接复制使用</strong>。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>微信后台信息类型</th><th>是否勾选</th><th>填写用途（可直接复制）</th><th>对应场景</th></tr></thead><tbody>
+<tr><td>身份证号码</td><td>✅ 勾选</td><td>用于唯一识别员工身份，与用人单位人事档案核对，确保考勤、计件与工资数据准确归属；仅在实名核验环节使用，页面展示时脱敏，不向第三方提供</td><td>场景 1、8</td></tr>
+<tr><td>手机号码</td><td>✅ 勾选</td><td>用于账号注册、密码找回、异常登录提醒，以及人事部门必要的工作联系</td><td>场景 1、8</td></tr>
+<tr><td>姓名</td><td>✅ 勾选</td><td>用于建立员工实名账号，在考勤、计件、工资页面标识数据归属</td><td>场景 1、3、8</td></tr>
+<tr><td>设备信息</td><td>✅ 勾选</td><td>用于识别登录设备、防止账号盗用与考勤代打卡，以及排查系统故障</td><td>场景 9</td></tr>
+<tr><td>位置信息</td><td>❌ 不勾选</td><td>本小程序不收集位置信息</td><td>—</td></tr>
+<tr><td>相册</td><td>⚠️ 视情况</td><td>仅在招聘报名上传简历时使用，用于简历投递与筛选</td><td>场景 8</td></tr>
+<tr><td>摄像头</td><td>❌ 不勾选</td><td>本小程序不使用摄像头</td><td>—</td></tr>
+<tr><td>麦克风</td><td>❌ 不勾选</td><td>本小程序不使用麦克风</td><td>—</td></tr>
+<tr><td>通讯录</td><td>❌ 不勾选</td><td>本小程序不读取通讯录</td><td>—</td></tr>
+<tr><td>剪切板</td><td>❌ 不勾选</td><td>本小程序不读取剪切板</td><td>—</td></tr>
+<tr><td>微信昵称、头像</td><td>❌ 不勾选</td><td>本小程序使用独立账号体系，不使用微信授权登录</td><td>—</td></tr>
+</tbody></table></div>
+<p><strong>开发侧配套动作（缺一不可）</strong>：</p>
+<ol class="list">
+<li>在 <code>app.json</code> 中配置 <code>__usePrivacyCheck__: true</code>，启用隐私协议检查；</li>
+<li>在注册页、登录页底部加入勾选框："我已阅读并同意《用户隐私政策》和《个人信息收集清单》"，未勾选时登录按钮置灰；</li>
+<li>身份证号输入框旁增加单独同意弹窗（敏感个人信息单独同意），文案见下方模板；</li>
+<li>提供隐私政策页面路由（如 <code>pages/privacy/index</code>），内容与本文件同步；</li>
+<li>在"我的"页面提供隐私政策与收集清单的常驻入口。</li>
+</ol>
+<p><strong>身份证号单独同意弹窗文案模板</strong>：</p>
+<blockquote>为准确识别你的员工身份，确保考勤、计件与工资数据不发生错配，我们需要收集你的身份证号码。该信息属于敏感个人信息，仅用于实名核验与档案核对，页面展示时将脱敏处理，不会向第三方提供。<br/>你可以拒绝提供，但将无法完成实名注册。拒绝后你仍可向所在单位人事部门线下查询考勤与工资信息。<br/>[ 同意并继续 ]　[ 暂不提供 ]</blockquote>
+<hr/>
+<h2 data-toc="1">九、待运营者确认事项</h2>
+<p>请在正式发布前逐项确认，确认后删除本节。</p>
+<div class="table-wrap"><table>
+<thead><tr><th>序号</th><th>待确认事项</th><th>影响范围</th><th>处理建议</th></tr></thead><tbody>
+<tr><td class="num">1</td><td>⚠️ 是否收集银行卡号用于工资代发</td><td>场景 6、政策第三条 3.4</td><td>若收集，须补入清单并说明必要性；若不收集，删除政策中相关条款</td></tr>
+<tr><td class="num">2</td><td>⚠️ 招聘简历是否通过小程序上传（涉及相册/文件权限）</td><td>场景 8、权限清单</td><td>若仅 PC 端上传，则小程序端不申请相册权限，微信后台不勾选</td></tr>
+<tr><td class="num">3</td><td>⚠️ 是否存在人脸/指纹考勤设备直连本系统</td><td>场景 4、政策 2.7</td><td>若存在，须单列生物识别信息条款并做个人信息保护影响评估</td></tr>
+<tr><td class="num">4</td><td>⚠️ 运营主体全称、地址、联系方式</td><td>政策全文</td><td>替换占位符，与营业执照、ICP 备案主体保持一致</td></tr>
+<tr><td>4-1</td><td>⚠️ 运营者与用人单位是否为同一主体</td><td>政策 1.3</td><td>若单位自建自用，按政策 1.3 括号内提示改写，避免"受托处理"表述与实际不符</td></tr>
+<tr><td class="num">5</td><td>⚠️ 云服务器实际所在地</td><td>政策第七条</td><td>填写阿里云 ECS 所在地域（乌兰察布）</td></tr>
+<tr><td class="num">6</td><td>⚠️ 是否已开发"注销账号"入口</td><td>政策第九条</td><td>未开发时须在页面提供人工申请渠道，并在 15 个工作日内响应</td></tr>
+<tr><td class="num">7</td><td>⚠️ 小程序是否已配置 <code>__usePrivacyCheck__</code></td><td>审核通过率</td><td>未配置可能导致调用隐私接口时报错或被驳回</td></tr>
+</tbody></table></div>
+<hr/>
+<h2 data-toc="1">十、版本记录</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>版本</th><th>日期</th><th>修订内容</th></tr></thead><tbody>
+<tr><td>V1.0</td><td>2026-12-04</td><td>首次发布，覆盖注册登录、人事档案、考勤、计件、工资、反馈、招聘、设备日志 8 类场景</td></tr>
+</tbody></table></div>
+<hr/>
+<p><em>本清单与《菇事通用户隐私政策》同步更新。</em></p>
+  </article>
+</main>
+
+<footer>
+  菇事通 · 食用菌生产管理工作台<br/>
+  本页面内容与小程序内展示版本一致，如有更新以最新版本为准。
+</footer>
+
+<script>
+(function(){
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){
+      tabs.forEach(function(x){ x.classList.remove('active'); });
+      document.querySelectorAll('.doc').forEach(function(d){ d.classList.remove('active'); });
+      t.classList.add('active');
+      var el = document.getElementById(t.dataset.target);
+      if(el) el.classList.add('active');
+      window.scrollTo({top:0, behavior:'smooth'});
+    });
+  });
+})();
+</script>
+</body>
+</html>

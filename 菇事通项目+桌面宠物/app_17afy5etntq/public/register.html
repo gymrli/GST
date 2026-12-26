@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0f766e" />
+<title>壹朵蘑菇入职登记表</title>
+<link rel="icon" type="image/png" href="./icon.png" />
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f3f6f4;
+    color: #1f2937;
+    min-height: 100vh;
+    padding: 16px 14px calc(24px + env(safe-area-inset-bottom));
+  }
+  .card {
+    max-width: 520px; margin: 0 auto; background: #fff; border-radius: 16px;
+    box-shadow: 0 8px 28px rgba(15, 118, 110, .12); overflow: hidden;
+  }
+  .head {
+    background: linear-gradient(135deg, #0f766e, #14b8a6);
+    color: #fff; padding: 22px 20px 18px; text-align: center;
+  }
+  .head img { width: 46px; height: 46px; border-radius: 10px; background: #fff; padding: 4px; }
+  .head h1 { font-size: 19px; margin: 10px 0 4px; font-weight: 600; letter-spacing: .5px; }
+  .head p { margin: 0; font-size: 12px; opacity: .9; }
+  form { padding: 18px 18px 22px; }
+  .field { margin-bottom: 16px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+  label .req { color: #ef4444; margin-left: 2px; }
+  input, textarea {
+    width: 100%; border: 1px solid #d1d5db; border-radius: 10px; padding: 11px 12px;
+    font-size: 15px; line-height: 1.4; background: #fbfdfc; color: #111827;
+    outline: none; transition: border-color .15s, box-shadow .15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  input:focus, textarea:focus { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,.14); background: #fff; }
+  textarea { resize: vertical; min-height: 74px; }
+  .hint { font-size: 11px; color: #9ca3af; margin-top: 4px; }
+  .error { font-size: 12px; color: #dc2626; margin-top: 4px; display: none; }
+  .field.invalid input, .field.invalid textarea { border-color: #dc2626; }
+  .field.invalid .error { display: block; }
+  /* 简历附件选择框 */
+  .filebox {
+    display: flex; align-items: center; gap: 10px; border: 1px dashed #d1d5db; border-radius: 10px;
+    padding: 10px 12px; background: #fbfdfc; transition: border-color .15s, box-shadow .15s;
+  }
+  .filebox:focus-within { border-color: #0f766e; box-shadow: 0 0 0 3px rgba(15,118,110,.14); }
+  .field.invalid .filebox { border-color: #dc2626; }
+  .filebox .filebtn {
+    display: inline-block; flex: none; margin: 0; border: 1px solid #0f766e; color: #0f766e;
+    background: #f0fdfa; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600;
+  }
+  .filebox input[type="file"] { display: none; }
+  .filebox .filename { font-size: 12px; color: #6b7280; line-height: 1.4; word-break: break-all; }
+  .filebox .filename.picked { color: #0f766e; font-weight: 600; }
+  button.submit {
+    width: 100%; border: 0; border-radius: 10px; padding: 13px; font-size: 16px; font-weight: 600;
+    color: #fff; background: linear-gradient(135deg, #0f766e, #10b981); margin-top: 4px;
+    box-shadow: 0 6px 16px rgba(16,185,129,.28);
+  }
+  button.submit:active { transform: translateY(1px); }
+  button.submit[disabled] { opacity: .6; }
+  .foot { text-align: center; font-size: 11px; color: #9ca3af; padding: 0 10px 18px; }
+  .result { display: none; padding: 40px 24px; text-align: center; }
+  .result.show { display: block; }
+  .result .icon { width: 62px; height: 62px; border-radius: 50%; margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; }
+  .result.ok .icon { background: #d1fae5; }
+  .result.err .icon { background: #fee2e2; }
+  .result h2 { font-size: 18px; margin: 0 0 8px; }
+  .result p { font-size: 13px; color: #6b7280; margin: 0 0 18px; line-height: 1.6; word-break: break-all; }
+  .result button {
+    border: 1px solid #d1d5db; background: #fff; color: #374151; border-radius: 8px;
+    padding: 9px 22px; font-size: 14px;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <img src="./icon.png" alt="logo" onerror="this.style.display='none'" />
+      <h1>壹朵蘑菇入职登记表</h1>
+      <p>请填写以下信息，我们将尽快与您联系</p>
+    </div>
+
+    <form id="form" novalidate>
+      <div class="field" id="f-name">
+        <label>姓名<span class="req">*</span></label>
+        <input id="name" name="name" type="text" placeholder="请输入真实姓名" maxlength="20" autocomplete="name" />
+        <div class="error">请输入 2-20 个字的姓名</div>
+      </div>
+
+      <div class="field" id="f-phone">
+        <label>联系电话<span class="req">*</span></label>
+        <input id="phone" name="phone" type="tel" inputmode="numeric" placeholder="请输入 11 位手机号" maxlength="11" autocomplete="tel" />
+        <div class="error">请输入正确的 11 位手机号</div>
+      </div>
+
+      <div class="field" id="f-age">
+        <label>年龄<span class="req">*</span></label>
+        <input id="age" name="age" type="number" inputmode="numeric" min="16" max="70" placeholder="请输入年龄（16-70）" />
+        <div class="error">请填写 16-70 岁之间的年龄</div>
+      </div>
+
+      <div class="field" id="f-idCard">
+        <label>身份证号码</label>
+        <input id="idCard" name="idCard" type="text" placeholder="选填，用于入职办理" maxlength="18" autocomplete="off" />
+        <div class="error">身份证号格式不正确（15 或 18 位）</div>
+      </div>
+
+      <div class="field" id="f-address">
+        <label>通讯地址</label>
+        <textarea id="address" name="address" placeholder="选填，省/市/区（县）/详细地址" maxlength="120"></textarea>
+      </div>
+
+      <div class="field" id="f-resume">
+        <label>简历附件</label>
+        <div class="filebox">
+          <label class="filebtn" for="resume">选择文件</label>
+          <span class="filename" id="fileName">支持 Word / PDF，最大 10MB（选填）</span>
+          <input id="resume" name="resume" type="file"
+                 accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" />
+        </div>
+        <div class="error">简历仅支持 Word（.doc/.docx）或 PDF，且不超过 10MB</div>
+      </div>
+
+      <button class="submit" type="submit" id="submitBtn">提交登记</button>
+      <div class="foot" style="margin-top:14px;padding:0">提交后信息将进入公司人才登记库</div>
+    </form>
+
+    <div class="result" id="result">
+      <div class="icon" id="resultIcon"></div>
+      <h2 id="resultTitle"></h2>
+      <p id="resultMsg"></p>
+      <button type="button" onclick="location.reload()">再填一份</button>
+    </div>
+  </div>
+  <div class="foot">壹朵蘑菇 办公系统</div>
+
+<script>
+(function () {
+  var form = document.getElementById('form');
+  var btn = document.getElementById('submitBtn');
+  var result = document.getElementById('result');
+  var resumeInput = document.getElementById('resume');
+  var fileNameEl = document.getElementById('fileName');
+  var ALLOWED_EXT = /\.(pdf|doc|docx)$/i;
+  var MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
+
+  function apiBase() {
+    // register.html 与 /api 同域（nginx 反代 127.0.0.1:3000）
+    return location.origin;
+  }
+
+  function setFieldError(id, invalid) {
+    var el = document.getElementById(id);
+    if (el) el.classList.toggle('invalid', !!invalid);
+  }
+
+  function validate() {
+    var name = document.getElementById('name').value.trim();
+    var phone = document.getElementById('phone').value.trim();
+    var ageRaw = document.getElementById('age').value.trim();
+    var idCard = document.getElementById('idCard').value.trim().toUpperCase();
+    var resumeFile = resumeInput.files && resumeInput.files[0];
+    var ok = true;
+
+    if (!/^[\u4e00-\u9fa5a-zA-Z·\s]{2,20}$/.test(name)) { setFieldError('f-name', true); ok = false; }
+    else setFieldError('f-name', false);
+
+    if (!/^1[3-9]\d{9}$/.test(phone)) { setFieldError('f-phone', true); ok = false; }
+    else setFieldError('f-phone', false);
+
+    var ageNum = Number(ageRaw);
+    if (!ageRaw || !/^\d+$/.test(ageRaw) || ageNum < 16 || ageNum > 70) { setFieldError('f-age', true); ok = false; }
+    else setFieldError('f-age', false);
+
+    if (idCard && !/^(\d{15}|\d{17}[\dX])$/.test(idCard)) { setFieldError('f-idCard', true); ok = false; }
+    else setFieldError('f-idCard', false);
+
+    if (resumeFile && (!ALLOWED_EXT.test(resumeFile.name) || resumeFile.size > MAX_FILE_BYTES)) {
+      setFieldError('f-resume', true);
+      ok = false;
+    } else setFieldError('f-resume', false);
+
+    return ok;
+  }
+
+  // 选择简历后即时校验并展示文件名
+  resumeInput.addEventListener('change', function () {
+    var f = resumeInput.files && resumeInput.files[0];
+    if (!f) {
+      fileNameEl.textContent = '支持 Word / PDF，最大 10MB（选填）';
+      fileNameEl.classList.remove('picked');
+      setFieldError('f-resume', false);
+      return;
+    }
+    var valid = ALLOWED_EXT.test(f.name) && f.size <= MAX_FILE_BYTES;
+    setFieldError('f-resume', !valid);
+    fileNameEl.textContent = f.name + '（' + (f.size / 1024 / 1024).toFixed(2) + 'MB）';
+    fileNameEl.classList.toggle('picked', valid);
+  });
+
+  function showResult(ok, title, msg) {
+    form.style.display = 'none';
+    result.className = 'result show ' + (ok ? 'ok' : 'err');
+    document.getElementById('resultTitle').textContent = title;
+    document.getElementById('resultMsg').textContent = msg || '';
+    var icon = document.getElementById('resultIcon');
+    icon.innerHTML = ok
+      ? '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+      : '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!validate()) return;
+
+    var resumeFile = resumeInput.files && resumeInput.files[0];
+    var fd = new FormData();
+    fd.append('name', document.getElementById('name').value.trim());
+    fd.append('phone', document.getElementById('phone').value.trim());
+    fd.append('age', document.getElementById('age').value.trim());
+    fd.append('idCard', document.getElementById('idCard').value.trim().toUpperCase());
+    fd.append('address', document.getElementById('address').value.trim());
+    fd.append('source', 'qr');
+    if (resumeFile) fd.append('resume', resumeFile, resumeFile.name);
+
+    btn.disabled = true;
+    btn.textContent = resumeFile ? '正在上传并提交...' : '正在提交...';
+
+    fetch(apiBase() + '/api/public/register', {
+      method: 'POST',
+      body: fd
+    })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, status: r.status, body: j }; }); })
+      .then(function (res) {
+        if (res.ok && res.body && res.body.success) {
+          showResult(true, '提交成功', '我们已收到您的登记信息，工作人员会尽快与您联系。');
+        } else {
+          var msg = (res.body && (res.body.message || res.body.error)) || ('提交失败（HTTP ' + res.status + '）');
+          showResult(false, '提交失败', msg);
+        }
+      })
+      .catch(function () {
+        showResult(false, '网络异常', '请检查网络后重试，或稍后再扫码填写。');
+      })
+      .finally(function () {
+        btn.disabled = false;
+        btn.textContent = '提交登记';
+      });
+  });
+})();
+</script>
+</body>
+</html>

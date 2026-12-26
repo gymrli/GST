@@ -1,0 +1,14 @@
+<import src="../../templates/piecework.wxml" />
+<view class="theme-root with-tabbar page-pad" style="{{themeStyle}}">
+  <view class="section-head">
+    <view class="section-title">计件查询</view>
+    <view class="section-sub">个人产量 · 小组产量 · 计件工资</view>
+  </view>
+
+  <view wx:if="{{locked}}" class="empty-box">
+    <view class="empty-title">历史月份暂不可查询</view>
+    <view class="empty-desc">每月 11 号起，往月计件数据由生产文员封存核对。</view>
+    <button class="btn btn-ghost" style="width:320rpx;margin:30rpx auto 0" bindtap="backToCurrent">返回当月</button>
+  </view>
+  <template wx:else is="piecework" data="{{...view}}" />
+</view>

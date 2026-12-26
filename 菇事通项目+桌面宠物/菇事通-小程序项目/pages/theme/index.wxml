@@ -1,0 +1,14 @@
+<view class="theme-root page-pad" style="{{themeStyle}}">
+  <view class="section-head">
+    <view class="section-title">主题配色</view>
+    <view class="section-sub">选择后立即生效</view>
+  </view>
+  <view wx:for="{{themes}}" wx:key="key" class="theme-row" data-key="{{item.key}}" bindtap="onSelect">
+    <view class="swatch" style="background:{{item.primary}}"></view>
+    <view class="theme-info">
+      <view class="theme-name">{{item.label}}</view>
+      <view class="hint">{{item.desc}}</view>
+    </view>
+    <view wx:if="{{themeKey === item.key}}" class="tick">✓</view>
+  </view>
+</view>

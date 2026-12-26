@@ -1,0 +1,31 @@
+<view class="theme-root privacy-page" style="{{themeStyle}}">
+  <view class="card">
+    <view class="title">个人信息清单</view>
+    <view class="meta">更新日期：{{updatedAt}}</view>
+    <view class="checklist-tip">{{tip}}</view>
+
+    <scroll-view scroll-x class="table-scroll">
+      <view class="table">
+        <view class="tr th">
+          <view class="td col-name">信息项</view>
+          <view class="td col-src">来源</view>
+          <view class="td col-purpose">用途</view>
+          <view class="td col-req">必需性</view>
+          <view class="td col-keep">保存期限</view>
+          <view class="td col-store">存放方式</view>
+        </view>
+        <view wx:for="{{checklist}}" wx:key="name" class="tr">
+          <view class="td col-name strong">{{item.name}}</view>
+          <view class="td col-src">{{item.source}}</view>
+          <view class="td col-purpose">{{item.purpose}}</view>
+          <view class="td col-req">{{item.required}}</view>
+          <view class="td col-keep">{{item.keep}}</view>
+          <view class="td col-store">{{item.store}}</view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
+  <view class="footer">{{footer}}</view>
+  <view class="icp">{{icp}}</view>
+</view>

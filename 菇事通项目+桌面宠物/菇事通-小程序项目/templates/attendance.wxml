@@ -1,0 +1,70 @@
+<template name="attendance">
+  <view class="month-bar" wx:if="{{!hideMonth}}">
+    <view class="month-arrow" wx:if="{{historyOpen}}" data-delta="-1" bindtap="onMonthPrev">‹</view>
+    <view class="month-arrow" wx:else></view>
+    <view class="month-text">{{monthLabel}}</view>
+    <view class="month-arrow" data-delta="1" bindtap="onMonthNext">›</view>
+  </view>
+
+  <view class="section-sub" wx:if="{{snapshotText}}">数据来源：生产文员上传快照 · 截止 {{snapshotText}}</view>
+
+  <view class="section">
+    <view class="week-row">
+      <view wx:for="{{weekdays}}" wx:key="*this" class="week-cell">{{item}}</view>
+    </view>
+    <view class="cal-grid">
+      <block wx:for="{{cells}}" wx:key="key">
+        <view wx:if="{{item.blank}}" class="cal-cell"></view>
+        <view
+          wx:else
+          class="cal-cell"
+          style="{{item.cellStyle}}"
+          data-date="{{item.date}}"
+          data-selectable="{{item.selectable}}"
+          bindtap="onDayTap"
+        >
+          <view class="cal-day" style="color:{{item.numColor}}">{{item.day}}</view>
+          <view class="cal-symbol" style="color:{{item.symbolColor}}">{{item.symbol}}</view>
+          <view wx:if="{{item.hasOvertime}}" class="ot-dot"></view>
+        </view>
+      </block>
+    </view>
+    <view class="legend-row">
+      <view wx:for="{{legend}}" wx:key="key" class="legend-item">
+        <view class="legend-mark" style="background:{{item.bg}};color:{{item.color}}">{{item.symbol}}</view>
+        <text>{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section" wx:if="{{pickedInfo}}">
+    <view class="section-head"><view class="section-title">{{pickedInfo.date}} 详情</view></view>
+    <view class="card">
+      <view class="detail-row">
+        <text class="detail-label">状态</text>
+        <text style="color:{{pickedInfo.statusColor}};font-weight:700">{{pickedInfo.statusText}}</text>
+      </view>
+      <view class="detail-row">
+        <text class="detail-label">加班</text>
+        <text>{{pickedInfo.overtimeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-head"><view class="section-title">本月汇总</view></view>
+    <view class="card">
+      <view class="summary-grid">
+        <view wx:for="{{summaryRows}}" wx:key="label" class="summary-item">
+          <view class="summary-label">{{item.label}}</view>
+          <view class="summary-value" style="color:{{item.color}}">{{item.value}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{empty}}" class="empty-box">
+    <view class="empty-title">本月暂无考勤记录</view>
+    <view class="empty-desc">生产文员录入后会自动出现在这里</view>
+  </view>
+</template>

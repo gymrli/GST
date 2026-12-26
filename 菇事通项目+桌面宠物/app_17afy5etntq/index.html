@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN" data-page-node-id="zZjCVDNBqTkGNgCJkxuODh">
+  <head data-page-node-id="uB08r71EbUWIPAWzBzBlOr">
+    <meta charset="UTF-8" data-page-node-id="hIGejyjcOxoa4vVvlRq45X" />
+    <link rel="icon" type="image/png" href="./icon.png" data-page-node-id="Al7lmoYJETMbJo28NdzA8P" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" data-page-node-id="lg6tCMkcbBxHZ0AMqQfdbV" />
+    <meta name="theme-color" content="#1a73e8" data-page-node-id="uQjid7CKJNF6zMcYh5v9HN" />
+    <title>壹朵蘑菇 办公系统</title>
+
+    <link rel="stylesheet" href="./loading.css" data-page-node-id="fFLa5thvCIHcVyIl6ZAckn" />
+  </head>
+  <body data-page-node-id="DPRmio5xezXhUROMsX4p3M">
+    <div id="root" data-page-node-id="HXHgrE2jAtp8wOmUiC3QZJ">
+      <div id="root-loading" data-page-node-id="JkwJBelPHBChsV1UFonEQa">
+        <div style="text-align:center" data-page-node-id="y3DlzXK5oZU4oWJugZnPSf">
+          <div class="spinner" data-page-node-id="fnG3ZlrF0sl8taZClr0iWj"></div>
+          <div class="text" data-page-node-id="rCbLr8nTZNuxVm7vtttALG">正在加载应用...</div>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/index.tsx"></script>
+    <script>
+    // Pre-React cleanup: Remove old Service Worker on dev to avoid caching issues
+    (function() {
+      if ('serviceWorker' in navigator) {
+        var isDev = window.location.hostname === 'localhost' ||
+                    window.location.hostname === '127.0.0.1' ||
+                    window.location.port === '8001';
+        if (isDev) {
+          navigator.serviceWorker.getRegistrations().then(function(regs) {
+            regs.forEach(function(reg) { reg.unregister(); });
+          });
+        }
+      }
+      // Ensure loading screen never stays forever
+      setTimeout(function() {
+        var el = document.getElementById('root-loading');
+        if (el) { el.style.display = 'none'; }
+      }, 15000);
+    })();
+  </script>
+  </body>
+</html>

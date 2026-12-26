@@ -1,0 +1,35 @@
+.page-pad {
+  padding-top: 28rpx;
+}
+
+.theme-row {
+  display: flex;
+  align-items: center;
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: 20rpx;
+  padding: 24rpx;
+  margin-bottom: 18rpx;
+}
+
+.swatch {
+  width: 60rpx;
+  height: 60rpx;
+  border-radius: 18rpx;
+  margin-right: 20rpx;
+}
+
+.theme-info {
+  flex: 1;
+}
+
+.theme-name {
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.tick {
+  color: var(--primary);
+  font-size: 34rpx;
+  font-weight: 800;
+}

@@ -1,0 +1,35 @@
+<view class="theme-root page-pad" style="{{themeStyle}}">
+  <!-- 手机号 -->
+  <view class="card">
+    <view class="field">
+      <view class="field-label">当前手机号</view>
+      <view class="readonly">{{phoneMasked || '未填写'}}</view>
+    </view>
+    <view class="field" style="margin-bottom:0">
+      <view class="field-label">新手机号（留空则不修改）</view>
+      <input class="input" type="number" maxlength="11" value="{{phone}}" bindinput="onPhoneInput" placeholder="请输入 11 位手机号" placeholder-class="ph" />
+    </view>
+  </view>
+
+  <!-- 密码 -->
+  <view class="card" style="margin-top:20rpx">
+    <view class="field">
+      <view class="field-label">当前密码</view>
+      <input class="input" password value="{{oldPassword}}" bindinput="onOldInput" placeholder="修改手机号或密码都需验证" placeholder-class="ph" />
+    </view>
+    <view class="field">
+      <view class="field-label">新密码（6-32 位，留空则不修改）</view>
+      <input class="input" password value="{{newPassword}}" bindinput="onNewInput" placeholder="请输入新密码" placeholder-class="ph" />
+    </view>
+    <view class="field" style="margin-bottom:0">
+      <view class="field-label">确认新密码</view>
+      <input class="input" password value="{{confirmPassword}}" bindinput="onConfirmInput" placeholder="请再次输入新密码" placeholder-class="ph" />
+    </view>
+  </view>
+
+  <view wx:if="{{error}}" class="err">{{error}}</view>
+  <button class="btn" style="margin-top:24rpx" loading="{{loading}}" bindtap="submit">保存修改</button>
+
+  <view class="hint" style="margin-top:24rpx">手机号与密码可一次一起修改；只改手机号时无需填写新密码。</view>
+  <view class="hint" style="margin-top:8rpx">管理岗的密码与手机号请在电脑端后台修改。</view>
+</view>

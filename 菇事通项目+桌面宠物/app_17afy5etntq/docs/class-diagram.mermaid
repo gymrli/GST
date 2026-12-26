@@ -1,0 +1,81 @@
+classDiagram
+    class ColRenames {
+        +Record~string,string~ columns
+        +Record~string,Record~string,string~~ mushrooms
+    }
+    class SimpleCustomColumn {
+        +string id
+        +string name
+        +boolean visible
+    }
+    class pieceworkColSettings {
+        <<service>>
+        +ColVisibility 常量3组
+        +CustomColumn(Room旧)
+        +loadColVisibility(dataType, defaults) ColVisibility
+        +saveColVisibility(dataType, value) void
+        +loadColRenames(dataType) ColRenames
+        +saveColRenames(dataType, r) void
+        +getDisplayName(defaultName, renames, colKey, mushroomTypeId?) string
+        +loadSimpleCustomColumns(dataType) SimpleCustomColumn[]
+        +saveSimpleCustomColumns(dataType, cols) void
+        +loadColValueMap(dataType) Record~string,number~
+        +saveColValueMap(dataType, values) void
+        +loadRoomCustomColValues() Record~string,number~
+    }
+    class useColSettings {
+        <<hook>>
+        +useColSettings(dataType, defaults)
+        +useColRenames(dataType)
+        +useCustomColumns(dataType)
+        +useNumberMap(dataType)
+    }
+    class ColumnSettingsPopover {
+        <<component>>
+        +ColSettingGroup[] groups
+        +Record~string,boolean~ value
+        +onToggle(key) void
+        +onReset() void
+        +onRename?(colKey, name, mushroomTypeId?) void
+        +onResetNames?() void
+        +badgeCount? number
+        +children? ReactNode
+    }
+    class EmployeePiecework {
+        <<page>>
+        +handleExportData()
+        +handleExportTemplate() 不动
+        +handleImport() 不动
+    }
+    class ProductionAnalysis {
+        <<page>>
+        +handleExport() 双sheet
+    }
+    class RoomProduction {
+        <<page>>
+        +handleExport() 跟随显隐
+        +extraColName 回退链
+    }
+    class userDataBackup {
+        <<service>>
+        +BACKUP_ITEMS +7项
+        +DATA_TYPE_LABELS +7条
+        +RESTORE_LABELS +7条
+    }
+    class useDataRestoreListener {
+        <<hook>>
+        +RESTORE_KEY_HINTS +4片段
+    }
+
+    pieceworkColSettings ..> ColRenames : 读写
+    pieceworkColSettings ..> SimpleCustomColumn : 读写
+    useColSettings ..> pieceworkColSettings : 调用
+    useColSettings ..> useDataRestoreListener : 还原重读
+    ColumnSettingsPopover ..> useColSettings : 页面桥接 onRename
+    EmployeePiecework ..> useColSettings
+    ProductionAnalysis ..> useColSettings
+    RoomProduction ..> useColSettings
+    EmployeePiecework ..> ColumnSettingsPopover
+    ProductionAnalysis ..> ColumnSettingsPopover
+    RoomProduction ..> ColumnSettingsPopover
+    userDataBackup ..> pieceworkColSettings : data_type 常量对齐

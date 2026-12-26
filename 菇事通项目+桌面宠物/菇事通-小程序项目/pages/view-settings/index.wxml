@@ -1,0 +1,27 @@
+<view class="theme-root page-pad" style="{{themeStyle}}">
+  <view class="section-head">
+    <view class="section-title">查阅权限设置</view>
+    <view class="section-sub">对全体员工生效</view>
+  </view>
+  <view class="hint" style="margin:0 4rpx 20rpx">关闭后员工端立即看不到对应内容，管理岗查询不受影响。</view>
+
+  <view wx:if="{{loading}}" class="hint center">正在读取设置…</view>
+  <view wx:elif="{{error}}" class="err center" bindtap="load">{{error}}（点击重试）</view>
+  <view wx:else class="vs-card">
+    <view wx:for="{{rows}}" wx:key="key" class="vs-row">
+      <view class="vs-text">
+        <view class="vs-label">{{item.label}}</view>
+        <view class="vs-desc">{{item.desc}}</view>
+      </view>
+      <switch
+        checked="{{item.checked}}"
+        data-key="{{item.key}}"
+        bindchange="onSwitch"
+        color="{{primaryColor}}"
+        disabled="{{saving}}"
+      />
+    </view>
+  </view>
+
+  <view class="hint" style="margin-top:24rpx">修改会立即保存并同步到手机端与小程序；员工需重新进入页面或下拉刷新后生效。</view>
+</view>

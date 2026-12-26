@@ -1,0 +1,17 @@
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#f8f3e8" stroke="#d4b89a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+    <!-- 主主干 -->
+    <path d="M128 210 C120 170, 136 130, 128 90"/>
+    <!-- 分支1 -->
+    <path d="M128 140 C90 120, 70 90, 92 68"/>
+    <circle cx="92" cy="68" r="14"/>
+    <!-- 分支2 -->
+    <path d="M128 120 C166 100, 186 70, 164 48"/>
+    <circle cx="164" cy="48" r="14"/>
+    <!-- 分支3 -->
+    <path d="M128 160 C148 145, 160 120, 146 98"/>
+    <circle cx="146" cy="98" r="12"/>
+    <!-- 底部菌柄底座 -->
+    <ellipse cx="128" cy="210" rx="32" ry="12"/>
+  </g>
+</svg>

@@ -1,0 +1,38 @@
+.page-pad {
+  padding-top: 24rpx;
+}
+
+.opinion-card {
+  margin-bottom: 18rpx;
+}
+
+.row-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.content {
+  font-size: 27rpx;
+  line-height: 1.7;
+  margin-top: 14rpx;
+}
+
+.reply {
+  background: var(--primary-light);
+  border-radius: 16rpx;
+  padding: 18rpx;
+  margin-top: 18rpx;
+}
+
+.reply-title {
+  font-size: 22rpx;
+  color: var(--primary);
+  font-weight: 700;
+  margin-bottom: 8rpx;
+}
+
+.reply-text {
+  font-size: 26rpx;
+  line-height: 1.6;
+}

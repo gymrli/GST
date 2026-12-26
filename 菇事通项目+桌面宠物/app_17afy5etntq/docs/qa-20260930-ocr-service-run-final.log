@@ -1,0 +1,156 @@
+QA harness start 2026-09-30T13:46:25.845Z  FAST=false
+
+========== 准备：生成测试图（venv Python + PIL，不污染系统 Python） ==========
+sample_text.png 58386
+perf_1080p.png 235252
+tall.png 352136
+sentinel.png 15124
+slow.png 1977507
+
+========== L1 GET /health 字段完整性 ==========
+  raw: {"status":"ok","engine":"rapidocr-onnxruntime","engine_version":"1.4.4","model_loaded":true,"warmup_ms":351,"uptime_s":54,"inflight":0,"config":{"max_side":2560,"max_body_mb":20,"concurrency":2}}
+[PASS] L1 /health 字段齐全且合理  -- {"status":"ok","engine":"rapidocr-onnxruntime","engine_version":"1.4.4","model_loaded":true,"warmup_ms":351,"uptime_s":54,"inflight":0,"config":{"max_side":2560,"max_body_mb":20,"concurrency":2}}
+
+========== L2 POST /ocr 真实图片识别（中文+数字多行） ==========
+  text= "菇事通OCR独立验证2026\n总数量12000袋\n入102号生育室1200袋\n批次编号QX-8842-20260930\n鹿茸菇三阶段搔菌"
+  elapsed_ms= 1576  wall_ms= 1586
+[PASS] L2 真实图片识别 text 非空 + 关键子串命中  -- line_count=5 elapsed_ms=1576
+
+========== L3 边界用例（无 image / 非法 base64 / 非图 base64 / 超大图 / 坏 dataURL） ==========
+[PASS] L3 无 image 字段 → 400 missing_image  -- got 400 {"success":false,"error":"missing_image","detail":"未提供 image"}
+[PASS] L3 image:null → 400 missing_image  -- got 400 {"success":false,"error":"missing_image","detail":"未提供 image"}
+[PASS] L3 image:"" → 400 missing_image  -- got 400 {"success":false,"error":"missing_image","detail":"未提供 image"}
+[PASS] L3 非法 base64 → 400 image_decode_failed  -- got 400 {"success":false,"error":"image_decode_failed","detail":"invalid base64 data: Non-base64 digit found"}
+[PASS] L3 base64 非图(hello world) → 400 image_decode_failed  -- got 400 {"success":false,"error":"image_decode_failed","detail":"unsupported or corrupted image data: cannot identify image file <_io.BytesIO object at 0x0000000005F9D0
+[PASS] L3 坏 dataURL(无逗号) → 400 image_decode_failed  -- got 400 {"success":false,"error":"image_decode_failed","detail":"malformed dataURL (missing comma)"}
+[PASS] L3 解码后 20MB+1 字节 → 413 image_too_large  -- got 413 {"success":false,"error":"image_too_large","detail":"image size 20971521 bytes exceeds limit 20971520 bytes"}
+
+========== L4 集成：POST /api/compute/sync (ocr_image) 直连 + nginx + 哨兵图 + 双 key 实测 ==========
+探测生效 API key：
+  app.js 默认值 key=change_me_to_a... → 401
+  客户端内置 key=tskey-api-k1wK... → 200
+  ⇒ 本次 harness 使用生效 key: tskey-api-k1wK...
+  [direct] 200 {"success":true,"task_type":"ocr_image","result":{"text":"菇事通OCR独立验证2026\n总数量12000袋\n入102号生育室1200袋\n批次编号QX-8842-20260930\n鹿茸菇三阶段搔菌","lines":[{"text":"菇事通OCR独立验证2026","score":0.9812631990228381,"box":[[40,52],[684,52],[684,106],[40,106]]},{"text":"总数量12000袋","score":0.9988662799199423,"box":[[43,122]
+[PASS] L4a 直连 :3000 /api/compute/sync ocr_image  -- status=200 textLen=68
+[PASS] L4b 经 nginx :80 /api/compute/sync ocr_image  -- status=200 textLen=68
+[PASS] L4c 哨兵图 QA-SENTINEL-7391 经桥接返回（真 OCR 非 stub）  -- result.text="哨兵图 QA-SENTINEL-7391仅此-"
+[PASS] L4d 双 key 实测记录（默认值 key / 客户端内置 key）  -- 默认值key→401；客户端key→200；生效=客户端内置key（注：app-server NSSM AppEnvironmentExtra 已设 API_KEY 覆盖默认值）
+[PASS] L4e 桥接缺 image → 500 compute_failed（明确错误不裸崩）  -- status=500 body={"error":"compute_failed","detail":"missing_image"}
+
+========== 补充 5：并发 3 个 /ocr —— 信号量限流 / inflight ≤2 / 无 5xx ==========
+  wall_total=11985ms  per_req_elapsed=8716,8684,3287  inflight样本=0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1  max=2
+[PASS] C1 3 并发全部 200 / success / inflight ≤ 2  -- maxInflight=2 statuses=200,200,200
+
+========== L7 性能：1080p ≤ 3000ms（3 次取最优）；常驻内存 ≤ 600MB ==========
+  run1: elapsed_ms=3303 wall_ms=3311 line_count=18
+  run2: elapsed_ms=3362 wall_ms=3377 line_count=18
+  run3: elapsed_ms=3283 wall_ms=3294 line_count=18
+[FAIL] L7a 1920x1080 识别 elapsed_ms ≤ 3000（3 次取最优）  -- runs=3303/3362/3283 best=3283ms（合成图含 18 行文字，实测临界）
+  process: PID=9592|WS_MB=114.6|Private_MB=123.5|EXE=G:\��̻���\Python310\python.exe
+[PASS] L7b mogu-ocr 进程常驻内存(WorkingSet) ≤ 600MB  -- WS_MB=114.6
+
+========== 补充 3：桥接 12s 超时实测（slow.png 直推理稳定 ~18s > 12s） ==========
+  直连 /ocr slow.png: status=200 elapsed_ms=20554 lines=340
+[PASS] S3a 构造慢推理：slow.png 直连耗时 > 12s（前提）  -- elapsed_ms=20554
+  信号量占满时经桥接: status=500 wall_ms=12019 body={"error":"compute_failed","detail":"This operation was aborted"}
+[PASS] S3b 桥接 12s 超时真实生效（占满信号量后 → ≈12s 断开，500 compute_failed）  -- wall_ms=12019 status=500
+  占位请求完成: status=504 elapsed_ms=undefined
+  占位请求完成: status=504 elapsed_ms=undefined
+[PASS] S3c 504 inference_timeout 实测构造（两路慢推理并发挤占 CPU → 单次 >30s）  -- 2/2 占位请求返回 504 {"success":false,"error":"inference_timeout","detail":"inference exceeded 30.0s"}
+
+========== 补充：/ocr/raw、options.max_side 极端值、PIL DecompressionBomb 防护 ==========
+[PASS] S4a POST /ocr/raw 返回 det_cls_rec/elapse  -- items=5 elapse=[2.2073839999502525,0.024577856063842773,1.603118658065796]
+[PASS] S4b options.max_side=1 极端值（不裸崩）  -- status=200 body={"success":true,"text":"","lines":[],"line_count":0,"elapsed_ms":554,"engine":"rapidocr-onnxruntime"}
+  bomb 请求网络抖动(status=0)，2s 后重试
+[PASS] S4c 576MP 解压炸弹 → 明确 400 image_decode_failed（PIL 防护，不 500 裸崩）  -- status=400  detail=unsupported or corrupted image data: Image size (576000000 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack
+
+========== L8 回归：app-server 既有接口 + /api/compute/types + tsc 零错误 ==========
+[PASS] L8a /api/health 200  -- status=200 body={"status":"ok","timestamp":"2026-09-30T13:48:14.101Z"}
+[PASS] L8b /api/data/latest?user_id=qa_probe 200  -- status=200 body={"success":true,"data":[],"count":0}
+[PASS] L8c /api/compute/types = 4 类型且无多余项  -- types=["data_analysis","file_process","ocr_image","text_process"] count=4
+[PASS] L8d npx tsc -p tsconfig.app.json --noEmit 零错误  -- exit 0
+[PASS] L8d npx tsc -p tsconfig.electron.json --noEmit 零错误  -- exit 0
+
+========== L5 容错：nssm stop mogu-ocr → 业务不受影响 / OCR 明确降级（结束后恢复） ==========
+  before stop: SERVICE_RUNNING
+  stop: mogu-ocr: STOP: 操作成功完成。 exit=0
+[PASS] L5-pre stop 后 NSSM=SERVICE_STOPPED 且 /health 不可达  -- nssmStopped=true refused=true
+[PASS] L5-1 mogu-ocr 停止时 /api/health 仍 200  -- status=200
+[PASS] L5-2 mogu-ocr 停止时 /api/data/latest 仍 200  -- status=200
+[PASS] L5-3 /api/compute/ocr/health → 200 + available:false  -- stillDown=true status=200 body={"available":false,"error":"fetch failed","upstream":null}
+[PASS] L5-4 mogu-ocr 停止时 sync → 500 compute_failed（不裸崩）  -- stillDown=true status=500 body={"error":"compute_failed","detail":"fetch failed"}
+[PASS] L5-restore 恢复 mogu-ocr 并 /health ok + model_loaded  -- 恢复耗时(相对首次探测) 10ms
+  nssm status: SERVICE_START_PENDING
+
+========== L6 自愈：taskkill 杀 mogu-ocr python → NSSM 自动拉起（记录恢复耗时） ==========
+  before kill: PID=7104|WS_MB=109.4|Private_MB=119.7|EXE=G:\��̻���\Python310\python.exe
+  taskkill exit=0 out=�ɹ�: ����ֹ PID Ϊ 7104 �Ľ��̡�
+  after recover: PID=4140|WS_MB=109|Private_MB=118.5|EXE=G:\��̻���\Python310\python.exe
+[PASS] L6 taskkill 后 NSSM 自动拉起（新 PID ≠ 旧 PID，/health model_loaded:true）  -- 恢复耗时=2882ms oldPID=7104 newPID=4140
+
+========== 补充 6/7：NSSM 配置核对 + venv 隔离（系统 Python 未被污染） ==========
+--- nssm registry (mogu-ocr) ---
+Start=2
+Application=D:\ocr-service\.venv\Scripts\python.exe
+AppParameters=-m uvicorn app.main:app --host 127.0.0.1 --port 8100 --log-level info
+AppDirectory=D:\ocr-service
+AppThrottle=5000
+AppStdout=D:\ocr-service\logs\service-out.log
+AppStderr=D:\ocr-service\logs\service-err.log
+AppRotateFiles=1
+AppRotateBytes=10485760
+AppRotateOnline=1
+AppEnvironmentExtra=OMP_NUM_THREADS=2 OCR_PORT=8100 OCR_CONCURRENCY=2
+[PASS] S6 NSSM 配置齐全（Application/AppParameters/AppDirectory/AppThrottle/Rotate/自启）  -- Start=2 | Application=D:\ocr-service\.venv\Scripts\python.exe | AppParameters=-m uvicorn app.main:app --host 127.0.0.1 --port 8100 --log-level info | AppDirectory=D:\ocr-service | AppThrottle=5000 | AppStdout=D:\ocr-service\logs\service-out.log | AppStderr=D:\ocr-service\logs\service-err.log | AppRotateFiles=1 | AppRotateBytes=10485760 | AppRotateOnline=1 | AppEnvironmentExtra=OMP_NUM_THREADS=2 OCR_PORT=8100 OCR_CONCURRENCY=2
+[PASS] S7 系统 Python 无 rapidocr/onnxruntime（venv 隔离）  -- 系统 Python pip list 干净（且无 pillow）
+[PASS] S7b venv 内 rapidocr/PIL 可导入（复刻 engine 的 VC 运行库注册后）  -- venv ok 3.10.11
+
+========== 补充 2：图片不落盘 —— 前后目录快照对比 ==========
+  新增文件 0 个, 变更 3 个; 新增图片文件 0 个
+[PASS] S2 uploads/results/ocr-service 无新增图片（图片仅内存处理）  -- 目录无任何新增文件
+
+====================== QA 汇总 ======================
+TOTAL=39  PASS=38  FAIL=1
+  [PASS] L1 /health 字段齐全且合理  -- {"status":"ok","engine":"rapidocr-onnxruntime","engine_version":"1.4.4","model_loaded":true,"warmup_ms":351,"uptime_s":54,"inflight":0,"config":{"max_side":2560
+  [PASS] L2 真实图片识别 text 非空 + 关键子串命中  -- line_count=5 elapsed_ms=1576
+  [PASS] L3 无 image 字段 → 400 missing_image  -- got 400 {"success":false,"error":"missing_image","detail":"未提供 image"}
+  [PASS] L3 image:null → 400 missing_image  -- got 400 {"success":false,"error":"missing_image","detail":"未提供 image"}
+  [PASS] L3 image:"" → 400 missing_image  -- got 400 {"success":false,"error":"missing_image","detail":"未提供 image"}
+  [PASS] L3 非法 base64 → 400 image_decode_failed  -- got 400 {"success":false,"error":"image_decode_failed","detail":"invalid base64 data: Non-base64 digit found"}
+  [PASS] L3 base64 非图(hello world) → 400 image_decode_failed  -- got 400 {"success":false,"error":"image_decode_failed","detail":"unsupported or corrupted image data: cannot identify image file <_io.BytesIO object at 0x000000
+  [PASS] L3 坏 dataURL(无逗号) → 400 image_decode_failed  -- got 400 {"success":false,"error":"image_decode_failed","detail":"malformed dataURL (missing comma)"}
+  [PASS] L3 解码后 20MB+1 字节 → 413 image_too_large  -- got 413 {"success":false,"error":"image_too_large","detail":"image size 20971521 bytes exceeds limit 20971520 bytes"}
+  [PASS] L4a 直连 :3000 /api/compute/sync ocr_image  -- status=200 textLen=68
+  [PASS] L4b 经 nginx :80 /api/compute/sync ocr_image  -- status=200 textLen=68
+  [PASS] L4c 哨兵图 QA-SENTINEL-7391 经桥接返回（真 OCR 非 stub）  -- result.text="哨兵图 QA-SENTINEL-7391仅此-"
+  [PASS] L4d 双 key 实测记录（默认值 key / 客户端内置 key）  -- 默认值key→401；客户端key→200；生效=客户端内置key（注：app-server NSSM AppEnvironmentExtra 已设 API_KEY 覆盖默认值）
+  [PASS] L4e 桥接缺 image → 500 compute_failed（明确错误不裸崩）  -- status=500 body={"error":"compute_failed","detail":"missing_image"}
+  [PASS] C1 3 并发全部 200 / success / inflight ≤ 2  -- maxInflight=2 statuses=200,200,200
+  [FAIL] L7a 1920x1080 识别 elapsed_ms ≤ 3000（3 次取最优）  -- runs=3303/3362/3283 best=3283ms（合成图含 18 行文字，实测临界）
+  [PASS] L7b mogu-ocr 进程常驻内存(WorkingSet) ≤ 600MB  -- WS_MB=114.6
+  [PASS] S3a 构造慢推理：slow.png 直连耗时 > 12s（前提）  -- elapsed_ms=20554
+  [PASS] S3b 桥接 12s 超时真实生效（占满信号量后 → ≈12s 断开，500 compute_failed）  -- wall_ms=12019 status=500
+  [PASS] S3c 504 inference_timeout 实测构造（两路慢推理并发挤占 CPU → 单次 >30s）  -- 2/2 占位请求返回 504 {"success":false,"error":"inference_timeout","detail":"inference exceeded 30.0s"}
+  [PASS] S4a POST /ocr/raw 返回 det_cls_rec/elapse  -- items=5 elapse=[2.2073839999502525,0.024577856063842773,1.603118658065796]
+  [PASS] S4b options.max_side=1 极端值（不裸崩）  -- status=200 body={"success":true,"text":"","lines":[],"line_count":0,"elapsed_ms":554,"engine":"rapidocr-onnxruntime"}
+  [PASS] S4c 576MP 解压炸弹 → 明确 400 image_decode_failed（PIL 防护，不 500 裸崩）  -- status=400  detail=unsupported or corrupted image data: Image size (576000000 pixels) exceeds limit of 178956970 pixels, could be decompression bomb DOS attack
+  [PASS] L8a /api/health 200  -- status=200 body={"status":"ok","timestamp":"2026-09-30T13:48:14.101Z"}
+  [PASS] L8b /api/data/latest?user_id=qa_probe 200  -- status=200 body={"success":true,"data":[],"count":0}
+  [PASS] L8c /api/compute/types = 4 类型且无多余项  -- types=["data_analysis","file_process","ocr_image","text_process"] count=4
+  [PASS] L8d npx tsc -p tsconfig.app.json --noEmit 零错误  -- exit 0
+  [PASS] L8d npx tsc -p tsconfig.electron.json --noEmit 零错误  -- exit 0
+  [PASS] L5-pre stop 后 NSSM=SERVICE_STOPPED 且 /health 不可达  -- nssmStopped=true refused=true
+  [PASS] L5-1 mogu-ocr 停止时 /api/health 仍 200  -- status=200
+  [PASS] L5-2 mogu-ocr 停止时 /api/data/latest 仍 200  -- status=200
+  [PASS] L5-3 /api/compute/ocr/health → 200 + available:false  -- stillDown=true status=200 body={"available":false,"error":"fetch failed","upstream":null}
+  [PASS] L5-4 mogu-ocr 停止时 sync → 500 compute_failed（不裸崩）  -- stillDown=true status=500 body={"error":"compute_failed","detail":"fetch failed"}
+  [PASS] L5-restore 恢复 mogu-ocr 并 /health ok + model_loaded  -- 恢复耗时(相对首次探测) 10ms
+  [PASS] L6 taskkill 后 NSSM 自动拉起（新 PID ≠ 旧 PID，/health model_loaded:true）  -- 恢复耗时=2882ms oldPID=7104 newPID=4140
+  [PASS] S6 NSSM 配置齐全（Application/AppParameters/AppDirectory/AppThrottle/Rotate/自启）  -- Start=2 | Application=D:\ocr-service\.venv\Scripts\python.exe | AppParameters=-m uvicorn app.main:app --host 127.0.0.1 --port 8100 --log-level info | AppDirecto
+  [PASS] S7 系统 Python 无 rapidocr/onnxruntime（venv 隔离）  -- 系统 Python pip list 干净（且无 pillow）
+  [PASS] S7b venv 内 rapidocr/PIL 可导入（复刻 engine 的 VC 运行库注册后）  -- venv ok 3.10.11
+  [PASS] S2 uploads/results/ocr-service 无新增图片（图片仅内存处理）  -- 目录无任何新增文件
+
+FINAL VERDICT: FAIL
+final mogu-ocr /health: {"status":"ok","engine":"rapidocr-onnxruntime","engine_version":"1.4.4","model_loaded":true,"warmup_ms":451,"uptime_s":7,"inflight":0,"config":{"max_side":2560,"max_body_mb":20,"concurrency":2}}
+final nssm status: SERVICE_RUNNING

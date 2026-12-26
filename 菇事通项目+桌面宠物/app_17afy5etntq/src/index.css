@@ -1,0 +1,364 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ===== CSS 变量定义（HSL 通道格式，配合 tailwind.config.js 使用）===== */
+/* 格式：H S% L%，不带 hsl() 外壳，由 Tailwind 的 hsl(var(--xxx) / <alpha-value>) 包裹 */
+:root {
+  --background: 168 14% 96%;
+  --foreground: 215 28% 17%;
+  --card: 0 0% 100%;
+  --card-foreground: 215 28% 17%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 215 28% 17%;
+  --primary: 160 84% 28%; /* 2026-10-02：文档给定 160 84% 30% 白底仅 4.20:1 < AC-4 的 4.5:1；同色相/饱和度下调 2% 亮度至 28% 得 4.76:1，满足对比度验收（唯一对文档数值的偏离） */
+  --primary-foreground: 0 0% 100%;
+  --secondary: 210 20% 92%;
+  --secondary-foreground: 215 28% 17%;
+  --muted: 210 20% 92%;
+  --muted-foreground: 215 14% 45%;
+  --accent: 210 20% 92%;
+  --accent-foreground: 215 28% 17%;
+  /* 2026-12-18 状态色收口：四个状态 token 直接承担「文字色 + 实心底色」双重职责，
+     亮度按白底 4.5:1（正文对比度）反推，保证 text-{success|warning|destructive|info}
+     在卡片底上可读，同时白字压在实心底上仍 ≥4.5:1 */
+  --destructive: 0 78% 48%;
+  --destructive-foreground: 0 0% 100%;
+  --info: 221 83% 45%;
+  --info-foreground: 230 100% 98%;
+  --success: 145 63% 30%;
+  --success-foreground: 115 77% 97%;
+  --warning: 26 90% 34%;
+  --warning-foreground: 33 100% 96%;
+  --border: 214 15% 85%;
+  --input: 214 15% 85%;
+  --ring: 160 84% 38%;
+
+  /* ===== 「菌丝智能」品牌令牌（2026-10-02 新增）===== */
+  --brand: 160 84% 45%;                       /* 菌丝绿主色（浅色区强调） */
+  --brand-deep: 160 84% 22%;                  /* 深菌丝绿（深色文字/描边） */
+  --brand-grad: linear-gradient(135deg, #10B981 0%, #059669 55%, #0D9488 100%); /* 品牌标准渐变（内容区用） */
+  --brand-grad-bright: linear-gradient(135deg, #6EE7B7 0%, #34D399 50%, #2DD4BF 100%); /* 品牌亮渐变（深色侧栏文字用，保证可读） */
+  --side-grad: linear-gradient(180deg, #0B1F1A 0%, #0E2A24 55%, #0A2B33 100%); /* 深色侧栏渐变底 */
+  --side-text: 160 30% 93%;                   /* 侧栏主文字色 */
+  --side-muted: 160 18% 63%;                  /* 侧栏次要文字色 */
+  --side-active: rgba(16, 185, 129, .16);     /* 侧栏激活项叠加底色 */
+  --grid-line: rgba(15, 23, 42, .035);        /* 内容区 28px 网格线颜色 */
+
+  /* 侧栏语义变量同步（保持与上方 --sidebar* 组一致，供 Tailwind sidebar 色组使用） */
+  --sidebar: 168 30% 8%;
+  --sidebar-foreground: 160 30% 93%;
+  --sidebar-primary: 160 84% 45%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 160 40% 16%;
+  --sidebar-accent-foreground: 160 30% 93%;
+  --sidebar-border: 160 20% 22%;
+  --sidebar-ring: 160 84% 45%;
+
+  --font-sans: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --radius: 0.5rem;
+
+  /* elevate 系统：hover/active 时的叠加背景 */
+  --elevate-1: rgba(0, 0, 0, 0.03);
+  --elevate-2: rgba(0, 0, 0, 0.08);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ===== elevate 工具类（从 tailwind-theme.css 迁移）===== */
+@layer utilities {
+  /* Hide ugly search cancel button in Chrome */
+  input[type="search"]::-webkit-search-cancel-button {
+    @apply hidden;
+  }
+
+  /* Placeholder styling for contentEditable div */
+  [contenteditable][data-placeholder]:empty::before {
+    content: attr(data-placeholder);
+    color: var(--muted-foreground);
+    pointer-events: none;
+  }
+
+  .no-default-hover-elevate {}
+  .no-default-active-elevate {}
+
+  .toggle-elevate::before,
+  .toggle-elevate-2::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    border-radius: inherit;
+    z-index: -1;
+  }
+
+  .toggle-elevate.toggle-elevated::before {
+    background-color: var(--elevate-2);
+  }
+
+  .border.toggle-elevate::before {
+    inset: -1px;
+  }
+
+  :where(.hover-elevate:not(.no-default-hover-elevate)),
+  :where(.active-elevate:not(.no-default-active-elevate)),
+  :where(.hover-elevate-2:not(.no-default-hover-elevate)),
+  :where(.active-elevate-2:not(.no-default-active-elevate)) {
+    position: relative;
+    z-index: 0;
+  }
+
+  .hover-elevate:not(.no-default-hover-elevate)::after,
+  .active-elevate:not(.no-default-active-elevate)::after,
+  .hover-elevate-2:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:not(.no-default-active-elevate)::after {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: 0px;
+    border-radius: inherit;
+    z-index: 999;
+  }
+
+  .hover-elevate:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-1);
+  }
+
+  .hover-elevate-2:hover:not(.no-default-hover-elevate)::after,
+  .active-elevate-2:active:not(.no-default-active-elevate)::after {
+    background-color: var(--elevate-2);
+  }
+
+  .border.hover-elevate:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate:not(.no-active-interaction-elevate)::after,
+  .border.hover-elevate-2:not(.no-hover-interaction-elevate)::after,
+  .border.active-elevate-2:not(.no-active-interaction-elevate)::after {
+    inset: -1px;
+  }
+}
+
+/* ============================================================
+   「菌丝智能」外观落地（2026-10-02）
+   · .side-mycelium  —— 深色菌丝侧栏（作用域变量覆盖 + 菌丝纹理）
+   · .app-shell-grid —— 内容区 28px 极淡网格底纹
+   · .brand-grad-bg  —— 品牌标题渐变文字底（搭配 bg-clip-text text-transparent）
+   纯静态样式，无持续动画 / 无外部图片 / 无大范围 filter:blur。
+   ============================================================ */
+
+/* 深色菌丝侧栏：在 <aside> 子树覆盖 Tailwind 语义色变量，
+   使既有 text-muted-foreground / hover:bg-muted / border-border /
+   bg-primary/10 text-primary 等语义类自动适配深色，零结构改动。 */
+.side-mycelium {
+  background-image:
+    /* ① 菌丝细贝塞尔纹（内联 SVG，极淡 α≈0.06，可平铺） */
+    url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='140'%20height='140'%20viewBox='0%200%20140%20140'%3E%3Cg%20fill='none'%20stroke='rgba(16,185,129,0.06)'%20stroke-width='1'%20stroke-linecap='round'%3E%3Cpath%20d='M0%2026C34%2014%2066%2046%20140%2030'/%3E%3Cpath%20d='M0%2070C40%2058%2074%2092%20140%2074'/%3E%3Cpath%20d='M0%20112C38%20104%2070%20132%20140%20114'/%3E%3Cpath%20d='M34%200C26%2034%2050%2066%2038%20140'/%3E%3Cpath%20d='M96%200C108%2040%2084%2078%20104%20140'/%3E%3Cpath%20d='M14%2046C44%2050%2056%2022%2074%2040'/%3E%3Cpath%20d='M66%2074C86%2078%2092%2046%20116%2058'/%3E%3C/g%3E%3C/svg%3E"),
+    /* ② 顶部静态径向辉光（无动画） */
+    radial-gradient(120% 70% at 50% -8%, rgba(16, 185, 129, .16), transparent 62%),
+    /* ③ 深色菌丝渐变底 */
+    var(--side-grad);
+  background-repeat: repeat, no-repeat, no-repeat;
+  background-size: 140px 140px, 100% 260px, 100% 100%;
+  background-position: 0 0, 50% 0, 0 0;
+
+  /* —— 作用域色板覆盖（仅作用于侧栏子树）—— */
+  --card: 168 30% 8%;
+  --card-foreground: 160 30% 93%;
+  --border: 160 20% 22%;
+  --muted: 160 35% 16%;
+  --muted-foreground: 160 18% 63%;
+  --accent: 160 40% 16%;
+  --accent-foreground: 160 30% 93%;
+  --foreground: 160 30% 93%;
+  --primary: 160 84% 52%; /* 侧栏内激活色：亮菌丝绿，保证深色底可读 */
+  --ring: 160 84% 45%;
+}
+
+/* 侧栏激活项左侧 3px 菌丝渐变指示条（按钮需 relative，见 Layout.tsx） */
+.side-mycelium .nav-active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--brand-grad);
+  box-shadow: 0 0 12px rgba(16, 185, 129, .8);
+}
+
+/* ============================================================
+   侧边栏交互升级（2026-12-06，需求：《交互升级提示》2.1）
+   · .nav-glass-dock —— 一级模块的「玻璃停靠栏」浮层（毛玻璃 + 半透明）
+   · .nav-stagger    —— 子项错落复现（展开 / 浮层出现时逐条淡入）
+   · .nav-fluid      —— 跳转时的流体高亮（一次性扫光，不常驻）
+   全部为一次性动画，无持续性 transform，避免长驻 GPU 合成开销。
+   ============================================================ */
+
+.nav-glass-dock {
+  background: linear-gradient(
+    160deg,
+    hsl(var(--card) / 0.86),
+    hsl(var(--card) / 0.72)
+  );
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    0 18px 40px -18px rgba(0, 0, 0, .55),
+    inset 0 1px 0 hsl(0 0% 100% / .06);
+  animation: navDockIn .16s ease-out both;
+}
+
+@keyframes navDockIn {
+  from {
+    opacity: 0;
+    transform: translateX(-6px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.nav-stagger > * {
+  animation: navItemIn .22s ease-out both;
+}
+
+@keyframes navItemIn {
+  from {
+    opacity: 0;
+    /* 从上一个子项的位置「落」下来，形成错落复现的观感 */
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 流体高亮：切换页面时，激活项的底色像液体一样从左向右铺开一次 */
+.nav-fluid {
+  position: relative;
+  overflow: hidden;
+}
+.nav-fluid::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    hsl(var(--primary) / .28) 45%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: navFluidSweep .55s cubic-bezier(.22, .61, .36, 1) 1;
+  pointer-events: none;
+}
+
+@keyframes navFluidSweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* 长按拖拽排序进行中：禁止选中文字，光标提示可放置（2026-12-07） */
+body.nav-dragging {
+  user-select: none;
+  cursor: grabbing;
+}
+body.nav-dragging * {
+  cursor: grabbing !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-glass-dock,
+  .nav-stagger > *,
+  .nav-fluid::after {
+    animation: none;
+  }
+}
+
+
+/* 内容区 28px 极淡网格底纹（叠加在背景色之上，无动画） */
+.app-shell-grid {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* 品牌标题渐变文字底（配合 Layout 的 bg-clip-text text-transparent 使用；
+   在此显式声明 background-clip / 透明填充，避免依赖 Tailwind 工具类生成顺序，
+   保证深色侧栏上品牌标题恒为亮菌丝渐变文字、永不回退为不可见/纯色） */
+.brand-grad-bg {
+  background-image: var(--brand-grad-bright);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+}
+
+/* Electron 独立窗口（frame:false）自绘标题栏拖动区。
+   -webkit-app-region 不是标准属性、无法用 Tailwind 工具类表达，故显式声明：
+   拖动区整条标题栏可拖动窗口，按钮区必须 no-drag 否则点不动 */
+.float-window-drag {
+  -webkit-app-region: drag;
+}
+.float-window-no-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* ============================================================
+   项目实验室 · 图形制作（2026-11-12）
+   节点折叠小圆点：默认隐藏，鼠标悬停节点时才浮现（避免画布被按钮噪声填满）；
+   折叠状态本身用「+N」徽标常显，二者视觉语言区分开。
+   ============================================================ */
+.diagram-node .diagram-collapse-dot {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.diagram-node:hover .diagram-collapse-dot {
+  opacity: 0.55;
+}
+.diagram-node .diagram-collapse-dot:hover {
+  opacity: 1;
+}
+
+/* ============================================================
+   交互与视觉收口（2026-12-18）
+   · .page-header-{brand|slate|indigo|teal} —— 统一页头渐变（保留渐变观感，
+     把原先散落的 4 套渐变收敛为 4 个可复用色调；未着色的页面统一用 brand）
+   · 焦点可见性 —— 仅补齐「自绘按钮」的焦点环，不覆盖 shadcn 组件既有样式
+   纯静态样式，无动画、无外部资源。
+   ============================================================ */
+
+.page-header-brand {
+  background-image: linear-gradient(102deg, #065f46 0%, #059669 52%, #0d9488 100%);
+}
+.page-header-slate {
+  background-image: linear-gradient(102deg, #1e293b 0%, #475569 100%);
+}
+.page-header-indigo {
+  background-image: linear-gradient(102deg, #3730a3 0%, #0369a1 100%);
+}
+.page-header-teal {
+  background-image: linear-gradient(102deg, #047857 0%, #0f766e 100%);
+}
+
+/* 未使用 Tailwind focus-visible 工具类的自绘控件：补一个可见焦点环
+   （深色侧栏 / 渐变页头 / 白底上均可见；不干扰 shadcn 组件自身的 ring） */
+:where(button, a, [role='tab'], [role='menuitem'], [tabindex]):not([class*='focus-visible']):not([class*='focus:ring']):focus-visible {
+  outline: 2px solid hsl(var(--ring) / 0.6);
+  outline-offset: 1px;
+}
+

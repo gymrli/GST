@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant U as 用户
+    participant P as ColumnSettingsPopover
+    participant H as useColRenames(dataType)
+    participant S as pieceworkColSettings
+    participant LS as localStorage(scoped)
+    participant Page as 页面(EmployeePiecework等)
+    participant X as Excel导出
+
+    U->>P: 点击 label ✎ → 行内 input
+    U->>P: 输入新名，失焦/回车
+    P->>H: setRename(colKey, name, mushroomTypeId?)
+    H->>H: 更新 renames 内存态
+    H->>S: saveColRenames(dataType, next)
+    S->>LS: setUserScopedKey(dataType)=JSON
+    H-->>Page: renames 状态更新（re-render）
+    Page->>S: getDisplayName(默认串, renames, key, typeId?)
+    Note over Page: ① 表格表头 th ② 面板 groups label —— 同源生效
+    U->>Page: 点击导出
+    Page->>S: getDisplayName(...)（读同一 renames 状态）
+    Page->>X: 表头=显示名，导出全列（决策 D1）
+    Note over H,LS: 下载还原：useDataRestoreListener → H 重读 LS → 三处刷新

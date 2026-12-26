@@ -1,0 +1,43 @@
+<view class="theme-root login-page" style="{{themeStyle}}">
+  <view class="hero">
+    <image class="logo" src="/assets/logo.png" mode="aspectFit" />
+    <view class="title">壹朵蘑菇·菇事通·鹿茸菇</view>
+    <view class="sub">员工移动工作台 · 登录</view>
+  </view>
+
+  <view class="form-card">
+    <view class="field">
+      <view class="field-label">身份证号码</view>
+      <input class="input" maxlength="18" value="{{idCard}}" bindinput="onIdCardInput" placeholder="请输入 18 位身份证号" placeholder-class="ph" />
+    </view>
+    <view class="field">
+      <view class="field-label">登录密码</view>
+      <input class="input" password value="{{password}}" bindinput="onPasswordInput" placeholder="请输入密码" placeholder-class="ph" />
+    </view>
+
+    <view wx:if="{{error}}" class="err">{{error}}</view>
+
+    <view class="check-row" bindtap="toggleSavePassword">
+      <view class="check-box {{savePassword ? 'on' : ''}}">{{savePassword ? '✓' : ''}}</view>
+      <text class="check-text">保存密码</text>
+    </view>
+    <view class="check-row" bindtap="toggleAutoLogin">
+      <view class="check-box {{autoLogin ? 'on' : ''}}">{{autoLogin ? '✓' : ''}}</view>
+      <text class="check-text">自动登录</text>
+    </view>
+
+    <button class="btn" loading="{{loading}}" bindtap="submit">登 录</button>
+
+    <view class="register-link" bindtap="goRegister">还没有账号？<text class="link">立即注册</text></view>
+
+    <view class="agree-row">
+      登录即表示您已阅读并同意
+      <text class="link" bindtap="goProtocol">《用户协议》</text>
+      和
+      <text class="link" bindtap="goPrivacy">《隐私政策》</text>
+    </view>
+  </view>
+
+  <view class="footer">一个设备只能注册及登录一个账号</view>
+  <view class="icp">{{icp}}</view>
+</view>

@@ -1,0 +1,35 @@
+/**
+ * 小程序运行配置
+ * ------------------------------------------------------------------
+ * 上线前必须把下面两个域名替换为已备案的公网 HTTPS 域名，并在
+ * 微信公众平台「开发管理 -> 开发设置 -> 服务器域名」中加入 request
+ * 合法域名与 uploadFile 合法域名。
+ *
+ * 当前默认值沿用网页端原生 App 的生产地址（Tailscale 域名），
+ * 仅用于开发调试；微信真机/审核环境通常无法直接访问。
+ */
+var API_BASE = 'https://cqjxsc.tailf71302.ts.net/mapi';
+var DESKTOP_API_BASE = 'https://cqjxsc.tailf71302.ts.net/api';
+
+var APP_TITLE = '壹朵蘑菇·菇事通·鹿茸菇';
+var APP_SUBTITLE = '移动工作台';
+var APP_VERSION = 'V1.0';
+var COPYRIGHT = '生产一览通 李远灿©2026';
+
+/** 用户指定的手机网页端登录入口，作为交付说明中的应用首页参考链接。 */
+var MOBILE_WEB_LOGIN_URL = 'https://cqjxsc.tailf71302.ts.net/app-mobile/login';
+
+/** 后端 PATCH /me/password 在 wx.request 中不保证可用；
+ *  若后端新增 POST /me/password/mini 别名，把它改为 true 并在 request.js 中切换路径。 */
+var USE_PASSWORD_POST_ALIAS = false;
+
+module.exports = {
+  API_BASE: API_BASE,
+  DESKTOP_API_BASE: DESKTOP_API_BASE,
+  APP_TITLE: APP_TITLE,
+  APP_SUBTITLE: APP_SUBTITLE,
+  APP_VERSION: APP_VERSION,
+  COPYRIGHT: COPYRIGHT,
+  MOBILE_WEB_LOGIN_URL: MOBILE_WEB_LOGIN_URL,
+  USE_PASSWORD_POST_ALIAS: USE_PASSWORD_POST_ALIAS
+};

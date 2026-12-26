@@ -1,0 +1,84 @@
+<view class="theme-root rec-page" style="{{themeStyle}}">
+  <!-- 管理岗/班长查指定员工时的头部（本人查询直接用导航栏标题） -->
+  <view wx:if="{{mode === 'admin'}}" class="app-header rec-header">
+    <view class="who-row" style="margin-top:0">
+      <view class="avatar">{{userInitial}}</view>
+      <view class="who-main">
+        <view class="who-name">
+          {{target.name || '员工'}}
+          <text wx:if="{{target.position}}" class="role-badge">{{target.position}}</text>
+        </view>
+        <view class="who-sub">{{headSub}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="page-pad rec-body" style="{{mode === 'admin' ? 'margin-top:-20rpx' : 'padding-top:24rpx'}}">
+    <!-- 月份条：需求要求可查「选定月或当月」 -->
+    <view class="month-bar rec-month {{loading ? 'is-disabled' : ''}}">
+      <view class="month-arrow" bindtap="onMonthPrev">‹</view>
+      <view class="month-text">{{monthLabel}}</view>
+      <view class="month-arrow" bindtap="onMonthNext">›</view>
+    </view>
+
+    <view wx:if="{{err}}" class="rec-err" bindtap="retry">
+      <text>{{err}}</text>
+      <text class="rec-err-retry">点击重试</text>
+    </view>
+
+    <!-- ① 绩效考核扣除 -->
+    <block wx:if="{{showDeduction}}">
+      <view class="section-head">
+        <view class="section-title">绩效考核扣除</view>
+        <view class="rec-total rec-total-ded">{{ded.totalText}}</view>
+      </view>
+      <view class="card rec-card">
+        <view wx:if="{{loading && ded.empty}}" class="rec-state">正在读取绩效扣除…</view>
+        <view wx:elif="{{ded.empty}}" class="empty-box">
+          <view class="empty-title">本月无绩效扣除</view>
+          <view class="empty-desc">若有扣款，会显示日期、事由与金额</view>
+        </view>
+        <block wx:else>
+          <view class="rec-row" wx:for="{{ded.rows}}" wx:key="key">
+            <view class="rec-row-main">
+              <view class="rec-row-title">{{item.reason}}</view>
+              <view class="rec-row-sub">{{item.dateText}}</view>
+            </view>
+            <view class="rec-row-amount">{{item.amountText}}</view>
+          </view>
+        </block>
+      </view>
+      <view class="hint rec-foot">事由为电脑端录入内容；历史数据可能未填写事由</view>
+    </block>
+    <view wx:else class="hint rec-foot">班长仅可查看本车间人员的加班明细，绩效扣除请联系管理岗</view>
+
+    <!-- ② 额外加班小时及对应日期 -->
+    <view class="section-head" style="margin-top:24rpx">
+      <view>
+        <view class="section-title">额外加班</view>
+        <view class="rec-source">{{ot.sourceText}}</view>
+      </view>
+      <view class="rec-total rec-total-ot">{{ot.totalText}}<text class="rec-total-sub">/ {{ot.daysText}}</text></view>
+    </view>
+    <view class="card rec-card">
+      <view wx:if="{{loading && ot.empty}}" class="rec-state">正在读取加班明细…</view>
+      <view wx:elif="{{ot.empty}}" class="empty-box">
+        <view class="empty-title">本月无额外加班</view>
+        <view class="empty-desc">仅显示智能考勤中加班小时大于 0 的日期</view>
+      </view>
+      <block wx:else>
+        <view class="rec-row" wx:for="{{ot.rows}}" wx:key="key">
+          <view class="rec-row-main">
+            <view class="rec-row-title">{{item.dateFull}}</view>
+            <view class="rec-row-sub">{{item.subText}}</view>
+          </view>
+          <view class="rec-row-amount rec-row-ot">{{item.hoursText}}</view>
+        </view>
+      </block>
+    </view>
+
+    <view class="hint rec-foot">加班口径：计件人员取「非计件计时录入」，包月人员取智能考勤当天加班小时</view>
+    <view wx:if="{{ded.snapshotText}}" class="hint">绩效数据截止 {{ded.snapshotText}}</view>
+    <view wx:if="{{ot.snapshotText}}" class="hint">考勤数据截止 {{ot.snapshotText}}</view>
+  </view>
+</view>

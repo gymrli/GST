@@ -1,0 +1,150 @@
+{
+  "results": [
+    {
+      "item": "W1.index.css 备份=改前态(工业蓝/无菌丝类)",
+      "status": "PASS",
+      "detail": ".bak 含 210 100% 42% 蓝主色、无 side-mycelium"
+    },
+    {
+      "item": "W1.index.css 现文件含菌丝 token + 新类",
+      "status": "PASS",
+      "detail": "brand / side-mycelium / app-shell-grid / brand-grad-bg / nav-active::before 均在"
+    },
+    {
+      "item": "W1.Layout.tsx diff 仅 8 行(4 删+4 增=4 处 className)",
+      "status": "PASS",
+      "detail": "diff 行数=8"
+    },
+    {
+      "item": "W1.Layout.tsx 新增均为 className 片段",
+      "status": "PASS",
+      "detail": "app-shell-grid | side-mycelium | bg-clip-text text-transparent brand-grad-bg | nav-active relative"
+    },
+    {
+      "item": "W1.逻辑指纹(权限/折叠/导航/NAV_GROUPS)双份一致",
+      "status": "PASS",
+      "detail": "5 处指纹在改前/改后均存在"
+    },
+    {
+      "item": "W1.既有工具类 .hover-elevate 语义未改",
+      "status": "PASS",
+      "detail": "hover/active-elevate ::after 规则改前=改后"
+    },
+    {
+      "item": "W3.应用壳层渲染",
+      "status": "PASS",
+      "detail": "aside=true dom=232 url=http://localhost:8001/#/personnel 维护页=false"
+    },
+    {
+      "item": "W3.侧栏 .side-mycelium 生效",
+      "status": "PASS",
+      "detail": "side-mycelium flex flex-col border-r border-border bg-card h-full shrink-0 transition-all duration-200"
+    },
+    {
+      "item": "W3.侧栏三层背景(菌丝SVG+径向辉光+渐变)齐备",
+      "status": "PASS",
+      "detail": "SVG=true 辉光=true 渐变=true"
+    },
+    {
+      "item": "W3.主色已变菌丝青绿(非工业蓝)",
+      "status": "PASS",
+      "detail": ":root --primary=160 84% 28%"
+    },
+    {
+      "item": "W3.门禁按钮 bg-primary 渲染为绿(G>B)",
+      "status": "PASS",
+      "detail": "button bg=rgb(11, 131, 91) color=rgb(255, 255, 255)"
+    },
+    {
+      "item": "W3.内容区网格底纹 .app-shell-grid",
+      "status": "PASS",
+      "detail": "size=28px 28px, 28px 28px"
+    },
+    {
+      "item": "W3.品牌标题渐变文字(clip=text+透明填充+渐变)",
+      "status": "PASS",
+      "detail": "clip=text fill=rgba(0, 0, 0, 0) bg=linear-gradient(135deg, rgb(110, 231, 183) 0%, rgb(52, 211, 153) 50%, "
+    },
+    {
+      "item": "W3.截图(整页 1600x900)",
+      "status": "PASS",
+      "detail": "G:\\工作台源码\\app_17afy5etntq\\docs\\ui-apply-light.png"
+    },
+    {
+      "item": "W3.截图(侧栏特写)",
+      "status": "PASS",
+      "detail": "G:\\工作台源码\\app_17afy5etntq\\docs\\ui-apply-sidebar.png"
+    },
+    {
+      "item": "W3.侧栏文字对比度 ≥3:1",
+      "status": "PASS",
+      "detail": "侧栏次要文字(关于/登录) vs 深色底=6.47:1 (色值 rgb(144, 178, 166))"
+    },
+    {
+      "item": "W4.1 未登录门禁遮罩显示",
+      "status": "PASS",
+      "detail": "遮罩存在 bg=rgba(255, 255, 255, 0.5)；侧栏不受影响"
+    },
+    {
+      "item": "W4.2 「登录」点击→Dialog portal body 且浅色",
+      "status": "PASS",
+      "detail": "{\"open\":true,\"bg\":\"rgb(255, 255, 255)\",\"portalParent\":\"body\",\"rect\":{\"w\":380,\"h\":350}}"
+    },
+    {
+      "item": "W4.3 「关于」点击→Dialog 打开(浅色)",
+      "status": "PASS",
+      "detail": "{\"open\":true,\"bg\":\"rgb(255, 255, 255)\"}"
+    },
+    {
+      "item": "W4.4 侧栏折叠→图标态(56px)",
+      "status": "PASS",
+      "detail": "宽度 220px → 56px，文字标签隐藏=true"
+    },
+    {
+      "item": "W4.5 激活项指示条 ::before(3px 渐变)",
+      "status": "PASS",
+      "detail": "content=\"\" width=3px left=0px bg=linear-gradient(135deg, rgb(16, 185, 129) 0%, rgb(5, 150, 10（探针注入真实 aside 验证，非伪造）"
+    },
+    {
+      "item": "W4.6 数据库菜单=浅色弹窗(作用域核验)",
+      "status": "PASS",
+      "detail": "非 side-mycelium 作用域 --card 解析=rgb(255, 255, 255)（aside 内 --card=168 30% 8%）；菜单按钮当前不可达(需登录)"
+    },
+    {
+      "item": "W4.7 导航项点击跳转 / 分组展开收起",
+      "status": "WARN",
+      "detail": "未登录→权限判定使全部分组不渲染(nav=0)，此二项【需登录后人工复验】；handler 存在性已由 W1 逻辑指纹验证"
+    },
+    {
+      "item": "W4.8 离线横幅(黄/橙底深字)",
+      "status": "PASS",
+      "detail": "bg=rgb(255, 237, 213) color=rgb(154, 52, 18) text=\"当前处于离线模式，数据保存在本机；仍可尝试上传/下载，联网后自动同步\"（黄/橙底=true）"
+    },
+    {
+      "item": "W5.1 Google Fonts 既有引用仍正常",
+      "status": "PASS",
+      "detail": "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@4"
+    },
+    {
+      "item": "W5.1 无新增外链(仅既有 Google Fonts)",
+      "status": "PASS",
+      "detail": "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@4"
+    },
+    {
+      "item": "W5.2 侧栏无持续动画",
+      "status": "PASS",
+      "detail": "侧栏 animation=none；全站 @keyframes=15 个"
+    },
+    {
+      "item": "W5.2 菌丝纹=静态背景",
+      "status": "PASS",
+      "detail": "background-image 静态三图层，无 animation"
+    },
+    {
+      "item": "W5.3 全程控制台 0 error",
+      "status": "PASS",
+      "detail": "0 error"
+    }
+  ],
+  "generatedAt": "2026-10-02T05:08:33.821Z"
+}

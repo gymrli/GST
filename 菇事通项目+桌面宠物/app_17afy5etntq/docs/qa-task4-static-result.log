@@ -1,0 +1,13 @@
+PASS  B2-4 自定义列输入 spread {...dis}
+PASS  B2-5 添加生育室按钮 disabled={locked}
+PASS  B2-6 菇类产量输入框 locked 时禁用（spread {...dis}）
+PASS  B2-7 主行生育室房间号 Combobox locked 时禁用
+FAIL  B2-8 生育室子行（Combobox/删除按钮/数字输入）locked 时禁用
+      -> regex 不匹配
+PASS  B1-1 月模式守卫
+PASS  B1-5 命中走 mergeShiftIntoRemark
+PASS  B1-6 未命中 push 全 0 空记录
+PASS  B2-1 锁定分支无硬编码数组
+PASS  B3-1 月模式分支不含联动代码
+
+======== 静态断言结果：通过 9 / 失败 1 ========

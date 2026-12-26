@@ -1,0 +1,53 @@
+.page-pad {
+  padding-top: 60rpx;
+}
+
+.about-head {
+  text-align: center;
+  margin-bottom: 40rpx;
+}
+
+.logo {
+  width: 160rpx;
+  height: 160rpx;
+  display: block;
+  margin: 0 auto 24rpx;
+  border-radius: 36rpx;
+  background: #fff;
+  box-shadow: 0 12rpx 30rpx rgba(15, 23, 42, 0.08);
+}
+
+.title {
+  font-size: 32rpx;
+  font-weight: 800;
+}
+
+.sub {
+  font-size: 23rpx;
+  color: var(--sub);
+  margin-top: 10rpx;
+}
+
+.para {
+  font-size: 26rpx;
+  line-height: 1.8;
+  margin-bottom: 18rpx;
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.copyright {
+  text-align: center;
+  font-size: 21rpx;
+  color: var(--muted);
+  margin-top: 40rpx;
+}
+
+.icp {
+  text-align: center;
+  font-size: 20rpx;
+  color: var(--muted);
+  margin-top: 8rpx;
+}

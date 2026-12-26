@@ -1,0 +1,50 @@
+{
+  "pages": [
+    "pages/login/index",
+    "pages/portal/index",
+    "pages/index/index",
+    "pages/attendance/index",
+    "pages/piecework/index",
+    "pages/people/index",
+    "pages/mine/index",
+    "pages/register/index",
+    "pages/protocol/index",
+    "pages/privacy/index",
+    "pages/personal-info/index",
+    "pages/theme/index",
+    "pages/about/index",
+    "pages/change-password/index",
+    "pages/opinion/index",
+    "pages/my-opinions/index",
+    "pages/admin-detail/index",
+    "pages/view-settings/index",
+    "pages/records/index",
+    "pages/payslip/index"
+  ],
+  "window": {
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "菇事通",
+    "navigationBarBackgroundColor": "#006BD6",
+    "backgroundColor": "#F4F6FA",
+    "backgroundTextStyle": "light",
+    "enablePullDownRefresh": false
+  },
+  "tabBar": {
+    "custom": true,
+    "color": "#6B7280",
+    "selectedColor": "#006BD6",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "概览" },
+      { "pagePath": "pages/attendance/index", "text": "考勤" },
+      { "pagePath": "pages/piecework/index", "text": "计件" },
+      { "pagePath": "pages/people/index", "text": "人员" },
+      { "pagePath": "pages/mine/index", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "componentFramework": "glass-easel",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}

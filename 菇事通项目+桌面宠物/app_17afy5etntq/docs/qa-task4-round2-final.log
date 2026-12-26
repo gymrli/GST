@@ -1,0 +1,93 @@
+
+=== A1 mergeShiftIntoRemark（≥10 用例） ===
+  PASS  A1-1 merge(undefined, '白班')
+  PASS  A1-2 merge("", '白班')
+  PASS  A1-3 merge("白班", '白班')
+  PASS  A1-4 merge("白班", '夜班')
+  PASS  A1-5 merge("夜班；已清点", '白班')
+  PASS  A1-6 merge("已清点；白班；损坏3盘", '夜班')
+  PASS  A1-7 merge("已清点", '夜班')
+  PASS  A1-8 merge("；白班", '夜班')
+  PASS  A1-9 merge("夜班；", '白班')
+  PASS  A1-10 merge("白班夜班", '白班')
+  PASS  A1-11 merge("白班夜班", '夜班')
+  PASS  A1-12 merge("；；已清点；；", '白班')
+  PASS  A1-13 merge("已清点;损坏;半角分号", '夜班')
+  PASS  A1-14 merge(" 夜班 ；  已清点 ", '白班')
+  PASS  A1-15 merge("白班；夜班；白班", '白班')
+  PASS  A1-16 纯函数不改原字符串
+
+=== A2 detectShiftConflict ===
+  PASS  A2-1 conflict(undefined, '白班')=false
+  PASS  A2-2 conflict("", '白班')=false
+  PASS  A2-3 conflict("已清点", '白班')=false
+  PASS  A2-4 conflict("白班", '白班')=false
+  PASS  A2-5 conflict("夜班；已清点", '白班')=true
+  PASS  A2-6 conflict("已清点；夜班；损坏3盘", '白班')=true
+  PASS  A2-7 conflict("白班", '夜班')=true
+  PASS  A2-8 conflict("白班夜班", '白班')=true
+  PASS  A2-9 conflict("夜班；已清点", '夜班')=false
+
+=== A3 SHIFT_TYPE_OPTIONS 口径 ===
+  PASS  A3-1 仅含 白班/夜班，无第三种班次
+
+=== A4 getShiftFromRemark 解析结果 == 写入班次（含 P0-4 原文保留） ===
+  PASS  A4-1 任意输入合并后：解析结果与写入班次一致且无双班次词
+  PASS  A4-2 P0-4 其他备注文本保留
+  PASS  A4-3 全班次词删除后仅追加班次
+  PASS  A4-4 stripShiftTokens 导出且行为正确
+
+=== A5 getAttendanceStatusOn / NOT_PRESENT_STATUSES / SHIFT_TYPES ===
+  PASS  A5-1 rest → rest
+  PASS  A5-2 leave → leave
+  PASS  A5-3 absent → absent
+  PASS  A5-4 full → full
+  PASS  A5-5 half → half
+  PASS  A5-6 无考勤记录 → null
+  PASS  A5-7 日期不匹配 → null
+  PASS  A5-8 dateStr 空串（月模式）→ null
+  PASS  A5-9 NOT_PRESENT_STATUSES = [rest,leave,absent]
+  PASS  A5-10 SHIFT_TYPES = [白班,夜班]
+  PASS  A5-11 锁定口径
+
+=== A6 批量 upsert 语义（镜像 handleBatchAddConfirm） ===
+  PASS  A6-1 已有记录仅 1 条
+  PASS  A6-2 remark 合并写入且保留原文
+  PASS  A6-3 mushrooms 不被改动
+  PASS  A6-4 roomNumber/roomOutputs 不被改动
+  PASS  A6-5 id 不变（非新建）
+  PASS  A6-6 新建 1 条
+  PASS  A6-7 新记录结构：id=pw{ts}_{empId}、date、mushrooms 全 0、remark=班次
+  PASS  A6-8 新记录无 roomNumber/roomOutputs 污染（与 handleCellChange 键规则对齐）
+  PASS  A6-9 混合批次：已有 1 条改 remark + 新建 1 条
+  PASS  A6-10 混合批次：其他日期记录不受影响
+  PASS  A6-11 班次为空（不设置）不触发 upsert（writeShift=false 语义）
+
+=== B 静态源码级断言 ===
+  PASS  B1-1 月模式守卫：writeShift = !!batchShift && !!dateStr
+  PASS  B1-2 冲突预检使用 detectShiftConflict + recordMap
+  PASS  B1-3 冲突取消则整体不写（window.confirm !ok → return）
+  PASS  B1-4 单次 setPieceworkRecords（handleBatchAddConfirm 内仅 1 处）
+  PASS  B1-5 命中记录走 mergeShiftIntoRemark 且只改 remark（{...r, remark}）
+  PASS  B1-6 未命中 push 全 0 空记录 remark=班次
+  PASS  B1-7 冲突预检在写入之前（detectShiftConflict 位置早于 setPieceworkRecords）
+  PASS  B1-8 班次下拉动态取自 SHIFT_TYPES + 不设置占位（无第三种班次硬编码）
+  PASS  B1-9 月模式班次下拉禁用 + 提示
+  PASS  B1-10 维度切换（按部门/按班长）与标题随维度变化
+  PASS  B1-11 班长候选 memo：supervisor 非空去重排序；候选按 e.supervisor === batchSupervisor 过滤
+  PASS  B1-12 toast 汇总（P1-2）与候选行考勤符号（P1-3，复用 ATTENDANCE_STATUS_CONFIG）
+  PASS  B2-1 锁定分支：attendanceMap + NOT_PRESENT_STATUSES（无硬编码数组）
+  PASS  B2-2 月模式不锁（attStatus 依赖 dateStr，月模式为空必 null）
+  PASS  B2-3 姓名红字 + 考勤符号圆徽（复用 ATTENDANCE_STATUS_CONFIG symbol/color/bgColor）
+  PASS  B2-4 自定义列输入 spread {...dis}
+  PASS  B2-5 添加生育室按钮 disabled={locked}
+  PASS  B2-6 [P0-5] 菇类产量输入框 locked 时禁用（spread {...dis}）
+  PASS  B2-7 [P0-5] 主行生育室房间号 Combobox locked 时禁用
+  PASS  B2-8 [P0-5] 生育室子行（Combobox/删除按钮/数字输入）locked 时禁用
+  PASS  B3-1 月模式渲染分支不含未出勤联动代码
+  PASS  B4-1 ProductionAnalysis.getShiftFromRemark 纯子串匹配未被修改
+  PASS  B4-2 RoomProduction 班次分组（白班/夜班子串匹配）未被修改
+  PASS  B5-1 attendance_records / piecework_records 已在备份 data 列表（不新增 data_type）
+
+======== 结果：通过 76 / 失败 0 ========
+exit=0

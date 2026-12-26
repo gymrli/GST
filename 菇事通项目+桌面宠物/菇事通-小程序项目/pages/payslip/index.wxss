@@ -1,0 +1,193 @@
+/* 我的工资条页（2026-12-24）——只补充本页私有样式，通用样式复用 app.wxss */
+
+.ps-body {
+  padding-top: 24rpx;
+  padding-bottom: 48rpx;
+}
+
+/* 月份切换 */
+.ps-months {
+  display: flex;
+  flex-direction: row;
+  white-space: nowrap;
+  margin-bottom: 20rpx;
+}
+
+.ps-chip {
+  display: inline-block;
+  padding: 12rpx 26rpx;
+  margin-right: 14rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.ps-chip.is-active {
+  background: #006BD6;
+  border-color: #006BD6;
+  color: #fff;
+}
+
+.ps-card {
+  padding: 28rpx 26rpx;
+}
+
+.ps-state {
+  padding: 60rpx 0;
+  text-align: center;
+  font-size: 25rpx;
+  color: var(--muted);
+}
+
+.ps-err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #FEF2F2;
+  border: 1rpx solid #FECACA;
+  color: #B91C1C;
+  border-radius: 16rpx;
+  padding: 18rpx 22rpx;
+  font-size: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.ps-err-retry {
+  font-weight: 700;
+  margin-left: 16rpx;
+}
+
+.ps-title {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: var(--text);
+  text-align: center;
+}
+
+.ps-sub {
+  font-size: 22rpx;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 8rpx;
+}
+
+.ps-sep {
+  height: 1rpx;
+  background: var(--border);
+  margin: 22rpx 0 10rpx;
+}
+
+.ps-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8rpx 0;
+}
+
+.ps-info-k {
+  font-size: 24rpx;
+  color: var(--muted);
+}
+
+.ps-info-v {
+  font-size: 25rpx;
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+  flex: 1;
+  margin-left: 20rpx;
+}
+
+.ps-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 20rpx;
+  padding: 26rpx 28rpx;
+  border-radius: 20rpx;
+  background: #EAF7EF;
+  border: 1rpx solid #C9E8D5;
+}
+
+.ps-total-k {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #16603B;
+}
+
+.ps-total-v {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #16603B;
+}
+
+.ps-group {
+  margin-top: 24rpx;
+}
+
+.ps-group-title {
+  font-size: 25rpx;
+  font-weight: 700;
+  color: #006BD6;
+  border-left: 6rpx solid #006BD6;
+  padding-left: 14rpx;
+  line-height: 1.2;
+  margin-bottom: 8rpx;
+}
+
+.ps-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.ps-row:last-child {
+  border-bottom: none;
+}
+
+.ps-row-k {
+  font-size: 25rpx;
+  color: var(--muted);
+  flex: 1;
+  min-width: 0;
+  padding-right: 16rpx;
+}
+
+.ps-row-v {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--text);
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 60%;
+  word-break: break-all;
+}
+
+.ps-empty-items {
+  padding: 40rpx 0;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--muted);
+}
+
+.ps-detail-tip {
+  margin-top: 26rpx;
+  padding: 24rpx 22rpx;
+  border-radius: 18rpx;
+  background: #FFF8E6;
+  border: 1rpx solid #F0D78C;
+  color: #8A5A00;
+  font-size: 26rpx;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.ps-foot {
+  margin: 16rpx 8rpx 0;
+}

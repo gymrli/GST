@@ -1,0 +1,87 @@
+.register-page {
+  padding: 32rpx 28rpx 60rpx;
+}
+
+.step {
+  font-size: 27rpx;
+  font-weight: 800;
+  margin: 24rpx 4rpx 12rpx;
+}
+
+.dept-row {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 12rpx;
+  border-radius: 16rpx;
+}
+
+.dept-row.on {
+  background: var(--primary-light);
+}
+
+.radio {
+  width: 36rpx;
+  height: 36rpx;
+  border-radius: 50%;
+  border: 3rpx solid var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 18rpx;
+}
+
+.radio.on {
+  border-color: var(--primary);
+}
+
+.dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: var(--primary);
+}
+
+.dept-text {
+  font-size: 27rpx;
+}
+
+.dept-row.on .dept-text {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.ph {
+  color: var(--muted);
+}
+
+.fill-box {
+  background: var(--primary-light);
+  border-radius: 16rpx;
+  padding: 20rpx;
+  margin-top: 18rpx;
+}
+
+.fill-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 25rpx;
+  padding: 8rpx 0;
+  color: var(--sub);
+}
+
+.fill-row text:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.agree-row {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 28rpx;
+}
+
+.agree-text {
+  flex: 1;
+  font-size: 25rpx;
+  line-height: 1.6;
+}

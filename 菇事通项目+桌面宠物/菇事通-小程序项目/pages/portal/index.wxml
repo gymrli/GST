@@ -1,0 +1,61 @@
+<view class="theme-root portal" style="{{themeStyle}}">
+
+  <!-- 品牌头 -->
+  <view class="hero">
+    <image class="logo" src="/assets/logo.png" mode="aspectFit" />
+    <view class="title">壹朵蘑菇 · 菇事通</view>
+    <view class="sub">鹿茸菇全流程移动工作台</view>
+    <view class="tag">生产 · 考勤 · 计件 · 人员</view>
+  </view>
+
+  <!-- 能力简介 -->
+  <view class="card">
+    <view class="card-title">这个应用能做什么</view>
+
+    <view class="item">
+      <view class="dot"></view>
+      <view class="item-text">
+        <view class="item-h">考勤打卡</view>
+        <view class="item-p">上下班一键打卡，异常自动标记，班组当日出勤一目了然</view>
+      </view>
+    </view>
+
+    <view class="item">
+      <view class="dot"></view>
+      <view class="item-text">
+        <view class="item-h">计件与产量</view>
+        <view class="item-p">拣菇、切根、分级按件登记，日结产量与工资随时可查</view>
+      </view>
+    </view>
+
+    <view class="item item-last">
+      <view class="dot"></view>
+      <view class="item-text">
+        <view class="item-h">人员与看板</view>
+        <view class="item-p">花名册、组别配置、月度汇总，管理者手机即可掌握</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 入口按钮 -->
+  <view class="actions">
+    <button class="btn" bindtap="goWorkbench">{{loggedIn ? '进入工作台' : '员工登录'}}</button>
+    <button wx:if="{{!loggedIn}}" class="btn btn-ghost" bindtap="goRegister">还没有账号？立即注册</button>
+  </view>
+
+  <!-- 底部信息 -->
+  <view class="links">
+    <text class="link" bindtap="goProtocol">《用户协议》</text>
+    <text class="sep">·</text>
+    <text class="link" bindtap="goPrivacy">《隐私政策》</text>
+    <text class="sep">·</text>
+    <text class="link" bindtap="goAbout">关于</text>
+  </view>
+
+  <view class="footer">
+    <view>{{versionText}}</view>
+    <view>{{copyright}}</view>
+    <view class="icp">{{icp}}</view>
+  </view>
+
+</view>

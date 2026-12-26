@@ -1,0 +1,8 @@
+<import src="../../templates/attendance.wxml" />
+<view class="theme-root with-tabbar page-pad" style="{{themeStyle}}">
+  <view class="section-head">
+    <view class="section-title">智能考勤</view>
+    <view class="section-sub">日历 · 加班 · 本月汇总</view>
+  </view>
+  <template is="attendance" data="{{...view}}" />
+</view>

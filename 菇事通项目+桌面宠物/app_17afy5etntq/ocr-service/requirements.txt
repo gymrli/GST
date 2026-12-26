@@ -1,0 +1,25 @@
+# PaddleOCR 3.7.0 + PaddlePaddle 3.2.0 完整依赖
+# 安装说明：先创建 venv，再执行 pip install -r requirements.txt
+#   python -m venv venv
+#   venv\Scripts\activate
+#   pip install -r requirements.txt
+
+# === 核心 OCR 引擎 ===
+paddlepaddle==3.2.0
+paddleocr>=3.7.0,<3.8.0
+paddlex>=3.7.0,<3.8.0
+
+# === Web 服务 ===
+fastapi>=0.100.0
+uvicorn>=0.23.0
+
+# === 图像处理 ===
+opencv-python-headless>=4.8.0
+Pillow>=10.0.0
+
+# === 数据处理 ===
+numpy==1.26.4
+pydantic>=2.0.0
+
+# === 工具库 ===
+python-multipart>=0.0.59

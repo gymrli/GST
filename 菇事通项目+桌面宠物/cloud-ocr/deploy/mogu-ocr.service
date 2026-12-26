@@ -1,0 +1,44 @@
+[Unit]
+Description=mogu-ocr - 菇事通 OCR 识别微服务 (RapidOCR, 127.0.0.1:8100)
+Documentation=file:/opt/ocr-service/README.md
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/ocr-service
+
+# 仅监听回环地址：不暴露公网 / 不暴露 Tailscale，只允许 app-server 调用
+Environment=OCR_HOST=127.0.0.1
+Environment=OCR_PORT=8100
+# 并发 1：本机 ECS 仅 2 共享 vCPU（实测约 17 GFLOPS，约为普通桌面 CPU 的 1/7），
+# 一次 2400x1350/10 行的识别已占满约 11s；并发 2 会让两个请求互相抢占而双双超时。
+# 升配到 4 vCPU（独享型）后可调到 2-4。
+Environment=OCR_CONCURRENCY=1
+# onnxruntime 线程数：ECS 仅 2 核且同机还有 app-server / mogu-api / MySQL，
+# 用 1 线程避免把 CPU 抢满（4 核以上可调到 2）
+Environment=OMP_NUM_THREADS=1
+# 图片长边上限：超过则等比缩放（2400 -> 1600 可省约 2s，10 行文本仍可准确识别）
+Environment=OCR_MAX_SIDE=1600
+Environment=OCR_MAX_BODY_MB=20
+Environment=OCR_INFER_TIMEOUT_S=30
+Environment=PYTHONUNBUFFERED=1
+
+ExecStart=/opt/ocr-service/.venv/bin/python -m uvicorn app.main:app \
+    --host 127.0.0.1 --port 8100 --log-level info
+
+# 崩溃自愈：进程退出 3 秒后自动拉起
+Restart=always
+RestartSec=3
+
+# 轻量加固
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+# 模型常驻内存约 250-400MB；ECS 总内存 1.7G，上限压在 900M 保护同机服务
+LimitNOFILE=65535
+MemoryMax=900M
+
+[Install]
+WantedBy=multi-user.target

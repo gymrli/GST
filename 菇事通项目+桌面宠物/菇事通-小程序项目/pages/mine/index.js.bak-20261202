@@ -1,0 +1,89 @@
+var theme = require('../../utils/theme.js');
+var store = require('../../utils/store.js');
+var auth = require('../../utils/auth.js');
+var req = require('../../utils/request.js');
+var tabbar = require('../../utils/tabbar.js');
+
+var BASE_MENU = [
+  { key: 'theme', label: '主题设置' },
+  { key: 'opinion', label: '投诉建议' },
+  { key: 'myOpinions', label: '我的投诉建议' },
+  { key: 'password', label: '修改登录密码' },
+  { key: 'protocol', label: '用户协议' },
+  { key: 'about', label: '关于菇事通' },
+  { key: 'logout', label: '退出登录' }
+];
+
+Page({
+  data: {
+    themeKey: 'default',
+    themeStyle: '',
+    user: {},
+    userInitial: '员',
+    me: {},
+    menu: BASE_MENU
+  },
+
+  onLoad: function () {
+    if (!auth.requireLogin()) return;
+  },
+
+  onShow: function () {
+    if (!auth.requireLogin()) return;
+    tabbar.sync(this, 'mine');
+    theme.applyPageTheme(this, store.getThemeKey());
+    var user = store.getUser() || {};
+    var menu = BASE_MENU.filter(function (m) {
+      return !(m.key === 'password' && user.role === 'admin');
+    });
+    // 仅管理岗可设置员工查阅权限（班长不开放）
+    if (store.isAdmin()) {
+      menu = [{ key: 'viewSettings', label: '查阅权限设置' }].concat(menu);
+    }
+    this.setData({
+      user: user,
+      userInitial: user.name ? user.name.charAt(0) : '员',
+      menu: menu
+    });
+    this.loadMe();
+  },
+
+  loadMe: function () {
+    var self = this;
+    req.api.me(store.getToken()).then(function (me) {
+      self.setData({ me: me || {} });
+    }).catch(function (err) {
+      if (req.isSessionDead(err)) return;
+      wx.showToast({ title: req.friendlyError(err, '加载失败'), icon: 'none' });
+    });
+  },
+
+  onMenuTap: function (e) {
+    var key = e.currentTarget.dataset.key;
+    var routes = {
+      viewSettings: '/pages/view-settings/index',
+      theme: '/pages/theme/index',
+      opinion: '/pages/opinion/index',
+      myOpinions: '/pages/my-opinions/index',
+      password: '/pages/change-password/index',
+      protocol: '/pages/protocol/index',
+      about: '/pages/about/index'
+    };
+    if (key === 'logout') {
+      var self = this;
+      wx.showModal({
+        title: '退出登录',
+        content: '确定退出当前账号吗？',
+        success: function (res) {
+          if (res.confirm) {
+            store.clearSession();
+            store.clearCreds();
+            wx.reLaunch({ url: '/pages/login/index' });
+          }
+        }
+      });
+      return;
+    }
+    wx.navigateTo({ url: routes[key] });
+  }
+});

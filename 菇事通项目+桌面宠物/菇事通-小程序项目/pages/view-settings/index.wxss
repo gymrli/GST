@@ -1,0 +1,49 @@
+.page-pad {
+  padding-top: 28rpx;
+}
+
+.vs-card {
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: 20rpx;
+  overflow: hidden;
+}
+
+.vs-row {
+  display: flex;
+  align-items: center;
+  padding: 26rpx 24rpx;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.vs-row:last-child {
+  border-bottom: none;
+}
+
+.vs-text {
+  flex: 1;
+  padding-right: 16rpx;
+}
+
+.vs-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.vs-desc {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-top: 6rpx;
+  line-height: 32rpx;
+}
+
+.center {
+  text-align: center;
+  padding: 80rpx 0;
+}
+
+.err {
+  color: #DC2626;
+  font-size: 26rpx;
+}

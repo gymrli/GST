@@ -1,0 +1,372 @@
+/**
+ * 管理员查看某个员工：概览 / 考勤 / 计件
+ * 版式与手机网页端 app/admin/[empId].tsx 对齐：
+ *  - 顶部主色渐变头部（返回 / 姓名 + 岗位胶囊 / 部门 · 工号）
+ *  - 分段 tab + 固定月份条，内容区独立滚动
+ *  - 概览/考勤/计件直接复用员工端同名模板，展示口径一致
+ */
+.detail-page {
+  height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+.detail-header {
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--header1), var(--header2));
+  padding: 14rpx 36rpx 32rpx;
+  border-bottom-left-radius: 44rpx;
+  border-bottom-right-radius: 44rpx;
+  color: #fff;
+}
+
+.header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* 头部右侧操作区（绩效/加班 + 紧急信息，2026-12-18） */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
+
+.back-row {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 20rpx;
+}
+
+/* 紧急信息入口（2026-12-15 新增，仅管理岗） */
+.emergency-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 22rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1rpx solid rgba(255, 255, 255, 0.55);
+}
+
+.emergency-entry-hover {
+  opacity: 0.75;
+}
+
+.emergency-entry-text {
+  color: #fff;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+
+/* 紧急信息弹窗 */
+.em-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 999;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 44rpx;
+  box-sizing: border-box;
+}
+
+.em-card {
+  width: 100%;
+  background: var(--card);
+  border-radius: 32rpx;
+  padding: 28rpx 32rpx 32rpx;
+  box-sizing: border-box;
+}
+
+.em-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12rpx;
+}
+
+.em-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.em-close {
+  font-size: 44rpx;
+  line-height: 1;
+  color: var(--sub);
+  padding: 4rpx 10rpx;
+}
+
+.em-state {
+  padding: 52rpx 0;
+  text-align: center;
+  font-size: 25rpx;
+  color: var(--sub);
+}
+
+.em-err {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.em-err-text {
+  font-size: 25rpx;
+  color: #DC2626;
+  line-height: 1.6;
+}
+
+.em-retry {
+  margin-top: 14rpx;
+  font-size: 25rpx;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+.em-row {
+  display: flex;
+  align-items: flex-start;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.em-label {
+  width: 176rpx;
+  flex-shrink: 0;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: var(--sub);
+}
+
+.em-value {
+  flex: 1;
+  font-size: 25rpx;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-all;
+}
+
+.em-tip {
+  margin-top: 18rpx;
+  font-size: 21rpx;
+  line-height: 1.6;
+  color: var(--sub);
+}
+
+.em-copy {
+  margin-top: 26rpx;
+  padding: 22rpx 0;
+  text-align: center;
+  border-radius: 24rpx;
+  background: var(--primary);
+  color: #fff;
+  font-size: 27rpx;
+  font-weight: 700;
+}
+
+.em-copy-hover {
+  opacity: 0.85;
+}
+
+.back-hover {
+  opacity: 0.7;
+}
+
+.back-chevron {
+  font-size: 46rpx;
+  line-height: 1;
+  margin-right: 6rpx;
+}
+
+.back-text {
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 8rpx;
+  margin-top: 6rpx;
+}
+
+.name {
+  font-size: 36rpx;
+  font-weight: 800;
+  letter-spacing: 1rpx;
+}
+
+.badge {
+  margin-left: 16rpx;
+  padding: 6rpx 16rpx;
+  border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+
+/* 离职徽标（2026-12-15）：白底红字，与岗位胶囊区分 */
+.badge-resigned {
+  background: #fff;
+  color: #DC2626;
+  margin-left: 12rpx;
+}
+
+.dept {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.segment {
+  flex-shrink: 0;
+  display: flex;
+  margin: 24rpx 32rpx 0;
+  padding: 8rpx;
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: 24rpx;
+}
+
+.segment-item {
+  flex: 1;
+  text-align: center;
+  padding: 18rpx 0;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--sub);
+  border-radius: 18rpx;
+}
+
+.segment-item.on {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.month-wrap {
+  flex-shrink: 0;
+  padding: 20rpx 32rpx 0;
+}
+
+/* 覆盖全局 .month-bar 的底部外边距：详情页要贴着内容区 */
+.month-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: 24rpx;
+  padding: 6rpx 10rpx;
+  margin-bottom: 0;
+}
+
+.month-bar.is-disabled {
+  opacity: 0.5;
+}
+
+.month-arrow {
+  width: 90rpx;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  font-size: 40rpx;
+  font-weight: 700;
+}
+
+.month-text {
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.detail-body {
+  flex: 1;
+  height: 0;
+  box-sizing: border-box;
+  padding: 20rpx 32rpx 40rpx;
+}
+
+.fatal-box {
+  margin-top: 20rpx;
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: 28rpx;
+  padding: 40rpx 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.fatal-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.fatal-msg {
+  margin-top: 14rpx;
+  font-size: 25rpx;
+  line-height: 1.6;
+  color: var(--sub);
+  text-align: center;
+}
+
+.fatal-btn {
+  margin-top: 30rpx;
+  padding: 22rpx 44rpx;
+  border-radius: 20rpx;
+  background: var(--primary);
+  color: #fff;
+  font-size: 26rpx;
+  font-weight: 700;
+}
+
+.state-box {
+  padding: 100rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.state-title {
+  font-size: 25rpx;
+  color: var(--sub);
+}
+
+.state-err {
+  font-size: 26rpx;
+  color: #DC2626;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.state-retry {
+  margin-top: 16rpx;
+  font-size: 25rpx;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* 窄屏（≤340px）：字号补 px 下限，避免标题与正文被压得过小 */
+@media (max-width: 340px) {
+  .name { font-size: 19px; }
+  .dept { font-size: 12px; }
+  .segment-item { font-size: 14px; }
+  .month-text { font-size: 15px; }
+  .fatal-title { font-size: 15px; }
+  .fatal-msg { font-size: 13px; }
+}

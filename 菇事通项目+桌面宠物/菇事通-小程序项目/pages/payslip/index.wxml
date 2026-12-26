@@ -1,0 +1,69 @@
+<view class="theme-root ps-page" style="{{themeStyle}}">
+  <view class="page-pad ps-body">
+    <!-- 已下发月份切换（只列文员下发过的月份） -->
+    <scroll-view wx:if="{{hasMonths}}" scroll-x class="ps-months" enable-flex>
+      <view
+        wx:for="{{months}}"
+        wx:key="month"
+        class="ps-chip {{item.active ? 'is-active' : ''}}"
+        data-month="{{item.month}}"
+        bindtap="onMonthTap"
+      >{{item.label}}</view>
+    </scroll-view>
+
+    <!-- 错误 -->
+    <view wx:if="{{err}}" class="ps-err" bindtap="retry">
+      <text>{{err}}</text>
+      <text class="ps-err-retry">点击重试</text>
+    </view>
+
+    <!-- 加载中 -->
+    <view wx:elif="{{loading}}" class="card ps-card ps-state">正在读取工资条…</view>
+
+    <!-- 没有工资条 -->
+    <view wx:elif="{{!hasCurrent && emptyTitle}}" class="card ps-card">
+      <view class="empty-box">
+        <view class="empty-title">{{emptyTitle}}</view>
+        <view class="empty-desc">{{emptyDesc}}</view>
+      </view>
+    </view>
+
+    <!-- 工资条内容 -->
+    <view wx:elif="{{hasCurrent}}" class="card ps-card">
+      <view class="ps-title">{{view.title}}</view>
+      <view class="ps-sub">月份：{{view.monthText}}<text wx:if="{{view.publishedText}}"> · 下发 {{view.publishedText}}</text></view>
+      <view class="ps-sep"></view>
+
+      <view class="ps-info">
+        <text class="ps-info-k">姓名</text>
+        <text class="ps-info-v">{{view.name}}</text>
+      </view>
+      <view wx:if="{{view.deptLine}}" class="ps-info">
+        <text class="ps-info-k">部门 / 岗位</text>
+        <text class="ps-info-v">{{view.deptLine}}</text>
+      </view>
+
+      <!-- 总工资：为 0 时不显示 -->
+      <view wx:if="{{view.showTotal}}" class="ps-total">
+        <text class="ps-total-k">总工资（元）</text>
+        <text class="ps-total-v">{{view.totalText}}</text>
+      </view>
+
+      <view wx:if="{{view.noItems}}" class="ps-empty-items">本月工资条暂无可展示的明细项</view>
+      <block wx:else>
+        <view wx:for="{{view.groups}}" wx:key="key" wx:for-item="g" class="ps-group">
+          <view class="ps-group-title">{{g.title}}</view>
+          <view wx:for="{{g.lines}}" wx:key="key" wx:for-item="ln" class="ps-row">
+            <text class="ps-row-k">{{ln.label}}</text>
+            <text class="ps-row-v">{{ln.value}}</text>
+          </view>
+        </view>
+      </block>
+
+      <!-- 明显提示：查看详细内容请到小程序 -->
+      <view class="ps-detail-tip">{{detailTip}}</view>
+    </view>
+
+    <view class="hint ps-foot">工资条为文员下发月份的存档数据，不是实时总工资核算；如有疑问请联系生产文员</view>
+  </view>
+</view>

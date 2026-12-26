@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>UI 走查免登录</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: system-ui, -apple-system, 'Microsoft YaHei', sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+      }
+      .box { text-align: center; line-height: 1.8; }
+      code { background: #1e293b; padding: 2px 6px; border-radius: 4px; }
+      a { color: #7dd3fc; }
+    </style>
+  </head>
+  <body>
+    <div class="box">
+      <h3>UI 走查免登录</h3>
+      <p id="msg">正在写入本地会话…</p>
+      <p><a href="/excel-functions">手动进入应用</a></p>
+    </div>
+    <script>
+      // 仅用于本地 UI 走查：向同源 localStorage 写入一个管理员会话，绕过登录表单。
+      // 只写 session 键，不碰任何业务数据；清掉 mogu_user_session 即退出。
+      (function () {
+        var session = {
+          user: {
+            id: 1,
+            username: 'ui-review',
+            display_name: 'UI 走查账号',
+            role: 'admin',
+            role_name: '管理员'
+          },
+          loginAt: new Date().toISOString(),
+          token: 'dev-ui-review-token',
+          expiresAt: '2099-12-31T00:00:00.000Z',
+          source: 'remote'
+        };
+        try {
+          localStorage.setItem('mogu_user_session', JSON.stringify(session));
+          document.getElementById('msg').innerHTML =
+            '会话已写入（管理员），3 秒后进入… 清除键 <code>mogu_user_session</code> 即可恢复登录页。';
+          setTimeout(function () {
+            location.replace('/excel-functions');
+          }, 1200);
+        } catch (e) {
+          document.getElementById('msg').textContent = '写入失败：' + e;
+        }
+      })();
+    </script>
+  </body>
+</html>

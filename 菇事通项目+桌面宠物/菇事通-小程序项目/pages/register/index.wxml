@@ -1,0 +1,60 @@
+<view class="theme-root register-page" style="{{themeStyle}}">
+  <view class="step">① 选择部门</view>
+  <view class="card">
+    <view
+      wx:for="{{departments}}"
+      wx:key="key"
+      class="dept-row {{dept === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onDeptTap"
+    >
+      <view class="radio {{dept === item.key ? 'on' : ''}}">
+        <view wx:if="{{dept === item.key}}" class="dot"></view>
+      </view>
+      <text class="dept-text">{{item.label}}</text>
+    </view>
+  </view>
+
+  <view class="step">② 填写身份证号码</view>
+  <view class="card">
+    <view class="field-label">身份证号码（尾号 X 自动大写）</view>
+    <input class="input" maxlength="18" value="{{idCard}}" bindinput="onIdCardInput" placeholder="请输入 18 位身份证号" placeholder-class="ph" />
+    <view wx:if="{{lookup === 'loading'}}" class="hint">正在核对员工档案…</view>
+    <view wx:if="{{lookup === 'miss'}}" class="err">{{lookupMsg || '无此员工'}}</view>
+    <view wx:if="{{lookup === 'found' && lookupMsg}}" class="warn">{{lookupMsg}}</view>
+    <view wx:if="{{!dept && idOk}}" class="hint">请先选择部门</view>
+
+    <view wx:if="{{lookup === 'found' && person}}" class="fill-box">
+      <view class="fill-row"><text>姓名</text><text>{{person.name}}</text></view>
+      <view class="fill-row"><text>电话号码</text><text>{{person.phone || '—'}}</text></view>
+      <view class="fill-row"><text>岗位</text><text>{{person.position || '—'}}</text></view>
+      <view class="fill-row"><text>部门</text><text>{{deptLabel}}</text></view>
+    </view>
+  </view>
+
+  <view class="step">③ 设置登录密码</view>
+  <view class="card">
+    <view class="field">
+      <view class="field-label">登录密码（6-32 位）</view>
+      <input class="input" password value="{{password}}" bindinput="onPasswordInput" placeholder="请输入密码" placeholder-class="ph" />
+    </view>
+    <view class="field">
+      <view class="field-label">确认密码</view>
+      <input class="input" password value="{{confirm}}" bindinput="onConfirmInput" placeholder="请再次输入密码" placeholder-class="ph" />
+    </view>
+    <view wx:if="{{confirm && confirm !== password}}" class="err">两次输入的密码不一致</view>
+  </view>
+
+  <view wx:if="{{error}}" class="err" style="margin-top:16rpx">{{error}}</view>
+
+  <view class="agree-row">
+    <view class="check-box {{agree ? 'on' : ''}}" bindtap="toggleAgree">{{agree ? '✓' : ''}}</view>
+    <view class="agree-text">
+      我已阅读并同意<text class="link" bindtap="goProtocol">《菇事通手机端用户协议》</text>
+    </view>
+  </view>
+  <view class="hint" style="margin-left:50rpx">生效日期：{{effectiveDate}}（注册当日）</view>
+
+  <button class="btn" style="margin-top:24rpx" loading="{{loading}}" bindtap="submit">注 册</button>
+  <view class="hint" style="text-align:center;margin-top:20rpx">注册成功后，本设备即绑定该账号（一机一号）</view>
+</view>

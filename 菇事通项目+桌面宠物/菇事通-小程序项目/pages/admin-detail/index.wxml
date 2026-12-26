@@ -1,0 +1,100 @@
+<import src="../../templates/overview.wxml" />
+<import src="../../templates/attendance.wxml" />
+<import src="../../templates/piecework.wxml" />
+
+<view class="theme-root detail-page" style="{{themeStyle}}">
+  <!-- 头部：对齐网页端 /admin/[empId]（主色渐变 + 返回 + 姓名/岗位/部门） -->
+  <view class="detail-header">
+    <view class="header-top">
+      <view class="back-row" bindtap="goBack" hover-class="back-hover">
+        <text class="back-chevron">‹</text>
+        <text class="back-text">返回</text>
+      </view>
+      <!-- 绩效/加班 / 紧急信息入口（2026-12-18 / 2026-12-15） -->
+      <view class="header-actions">
+        <view class="emergency-entry" hover-class="emergency-entry-hover" bindtap="openRecords">
+          <text class="emergency-entry-text">绩效/加班</text>
+        </view>
+        <view wx:if="{{showEmergency}}" class="emergency-entry" hover-class="emergency-entry-hover" bindtap="openEmergency">
+          <text class="emergency-entry-text">紧急信息</text>
+        </view>
+      </view>
+    </view>
+    <view class="name-row">
+      <text class="name">{{target.name || '员工数据'}}</text>
+      <text wx:if="{{target.position}}" class="badge">{{target.position}}</text>
+      <text wx:if="{{resigned}}" class="badge badge-resigned">已离职{{resignationDate ? ' · ' + resignationDate : ''}}</text>
+    </view>
+    <view class="dept">{{deptLine}}{{resigned ? '　·　可查阅历史概览 / 考勤 / 计件' : ''}}</view>
+  </view>
+
+  <!-- 分段 tab：概览 / 考勤 / 计件（2026-12-18 起班长也可查本车间概览与计件） -->
+  <view class="segment">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="segment-item {{which === item.key ? 'on' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="onTabTap"
+    >{{item.label}}</view>
+  </view>
+
+  <!-- 月份条：固定，不随内容滚动 -->
+  <view class="month-wrap">
+    <view class="month-bar {{loading ? 'is-disabled' : ''}}">
+      <view class="month-arrow" bindtap="onMonthPrev">‹</view>
+      <view class="month-text">{{monthLabel}}</view>
+      <view class="month-arrow" bindtap="onMonthNext">›</view>
+    </view>
+  </view>
+
+  <!-- 内容区：独立滚动 -->
+  <scroll-view class="detail-body" scroll-y show-scrollbar="{{false}}">
+    <view wx:if="{{fatal}}" class="fatal-box">
+      <view class="fatal-title">无法查看该员工数据</view>
+      <view class="fatal-msg">{{fatalMsg}}</view>
+      <view class="fatal-btn" bindtap="goBack">返回人员名单</view>
+    </view>
+
+    <view wx:elif="{{loading}}" class="state-box">
+      <view class="state-title">正在读取员工数据…</view>
+    </view>
+
+    <view wx:elif="{{err}}" class="state-box" bindtap="retry">
+      <view class="state-err">{{err}}</view>
+      <view class="state-retry">点击重试</view>
+    </view>
+
+    <block wx:else>
+      <template wx:if="{{which === 'overview'}}" is="overview" data="{{...overview}}" />
+      <template wx:elif="{{which === 'attendance'}}" is="attendance" data="{{...attendance}}" />
+      <template wx:else is="piecework" data="{{...piecework}}" />
+    </block>
+  </scroll-view>
+
+  <!-- 紧急信息弹窗（2026-12-15 新增，仅管理岗）：查询 + 一键复制 -->
+  <view wx:if="{{emergencyOpen}}" class="em-mask" bindtap="closeEmergency">
+    <view class="em-card" catchtap="noop">
+      <view class="em-head">
+        <text class="em-title">紧急信息</text>
+        <text class="em-close" bindtap="closeEmergency">×</text>
+      </view>
+
+      <view wx:if="{{emergencyLoading}}" class="em-state">正在读取紧急信息…</view>
+
+      <view wx:elif="{{emergencyErr}}" class="em-state em-err" bindtap="loadEmergency">
+        <text class="em-err-text">{{emergencyErr}}</text>
+        <text class="em-retry">点击重试</text>
+      </view>
+
+      <block wx:else>
+        <view class="em-row" wx:for="{{emergencyRows}}" wx:key="label">
+          <text class="em-label">{{item.label}}</text>
+          <text class="em-value" user-select="{{true}}">{{item.value}}</text>
+        </view>
+        <view class="em-tip">复制内容与电脑端「一键复制紧急信息」一致（缺失项显示 —）</view>
+        <view class="em-copy" hover-class="em-copy-hover" bindtap="copyEmergency">复制紧急信息</view>
+      </block>
+    </view>
+  </view>
+</view>

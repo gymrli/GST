@@ -1,0 +1,43 @@
+.protocol-page {
+  padding: 24rpx;
+}
+
+.title {
+  font-size: 34rpx;
+  font-weight: 800;
+  text-align: center;
+}
+
+.meta {
+  font-size: 21rpx;
+  color: var(--sub);
+  text-align: center;
+  margin-top: 10rpx;
+}
+
+.intro {
+  font-size: 26rpx;
+  line-height: 1.8;
+  margin: 28rpx 0;
+}
+
+.heading {
+  font-size: 28rpx;
+  font-weight: 800;
+  margin: 26rpx 0 10rpx;
+  color: var(--primary);
+}
+
+.para {
+  font-size: 25rpx;
+  line-height: 1.8;
+  margin-bottom: 10rpx;
+}
+
+.accept {
+  margin-top: 36rpx;
+  padding-top: 20rpx;
+  border-top: 1rpx solid var(--border);
+  font-size: 23rpx;
+  color: var(--sub);
+}

@@ -1,0 +1,126 @@
+/* 绩效与加班页（2026-12-18）——只补充本页私有样式，通用样式复用 app.wxss */
+
+.rec-body {
+  padding-bottom: 40rpx;
+}
+
+.rec-month {
+  margin-bottom: 20rpx;
+}
+
+.rec-month.is-disabled {
+  opacity: 0.6;
+}
+
+/* 区块右侧合计金额/小时 */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.rec-total {
+  font-size: 30rpx;
+  font-weight: 700;
+}
+
+.rec-total-ded {
+  color: #DC2626;
+}
+
+.rec-total-ot {
+  color: #D97706;
+}
+
+.rec-total-sub {
+  font-size: 22rpx;
+  font-weight: 400;
+  color: var(--muted);
+  margin-left: 8rpx;
+}
+
+/* 加班数据来源（计件=非计件计时录入 / 包月=智能考勤） */
+.rec-source {
+  font-size: 21rpx;
+  color: var(--muted);
+  margin-top: 4rpx;
+}
+
+.rec-card {
+  padding: 8rpx 24rpx;
+}
+
+.rec-state {
+  padding: 28rpx 0;
+  text-align: center;
+  font-size: 25rpx;
+  color: var(--muted);
+}
+
+.rec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid var(--border);
+}
+
+.rec-row:last-child {
+  border-bottom: none;
+}
+
+.rec-row-main {
+  flex: 1;
+  min-width: 0;
+  padding-right: 16rpx;
+}
+
+.rec-row-title {
+  font-size: 27rpx;
+  color: var(--text);
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.rec-row-sub {
+  font-size: 22rpx;
+  color: var(--muted);
+  margin-top: 6rpx;
+}
+
+.rec-row-amount {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #DC2626;
+  flex-shrink: 0;
+}
+
+.rec-row-ot {
+  color: #D97706;
+}
+
+.rec-err {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #FEF2F2;
+  border: 1rpx solid #FECACA;
+  color: #B91C1C;
+  border-radius: 16rpx;
+  padding: 18rpx 22rpx;
+  font-size: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.rec-err-retry {
+  font-weight: 700;
+  margin-left: 16rpx;
+}
+
+.rec-foot {
+  margin: 10rpx 4rpx 0;
+}
+
+.rec-header {
+  padding-bottom: 40rpx;
+}

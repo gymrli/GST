@@ -1,0 +1,147 @@
+[29924:1219/001512.999:VERBOSE1:statistics_recorder.cc(607)] Collections of all histograms
+Histogram: Cookie.FirstPartySets.InitializationDuration.ReadyToServeQueries2 recorded 1 samples, mean = 1.0 (flags = 0x1)
+0  O                                                                         (0 = 0.0%)
+1  -O                                                                        (1 = 100.0%) {0.0%}
+2  ... 
+
+Histogram: Cookie.FirstPartySets.Network.DelayedQueriesCount recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Cookie.FirstPartySets.Network.MostDelayedQueryDelta recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Memory.PartitionAlloc.PartitionRoot.ExtrasSize recorded 1 samples, mean = 4.0 (flags = 0x1)
+0  ... 
+4  -O                                                                        (1 = 100.0%) {0.0%}
+5  ... 
+
+Histogram: NQE.RTT.HittingThreshold.EndToEnd.FallbackSuccess recorded 4 samples, mean = 0.0 (flags = 0x1)
+0  ----O                                                                     (4 = 100.0%)
+1  ... 
+
+Histogram: NQE.RTT.HittingThreshold.Transport.FallbackSuccess recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: NQE.RTT.ObservationSource recorded 2 samples, mean = 5.5 (flags = 0x1)
+0  ... 
+4  -O                                                                        (1 = 50.0%) {0.0%}
+5  ... 
+7  -O                                                                        (1 = 50.0%) {50.0%}
+8  ... 
+
+Histogram: NQE.RTT.OnECTComputation recorded 4 samples, mean = 115.0 (flags = 0x1)
+0    ... 
+114  ----O                                                                     (4 = 100.0%) {0.0%}
+135  ... 
+
+Histogram: NQE.TransportRTT.OnECTComputation recorded 3 samples, mean = 55.0 (flags = 0x1)
+0   ... 
+48  ---O                                                                      (3 = 100.0%) {0.0%}
+57  ... 
+
+Histogram: Net.DNS.DnsConfig.Windows.Compatibility recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Net.DNS.DnsConfig.Windows.ReadSystemSettings0 recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Net.DNS.DnsHosts.Count recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Net.DNS.DnsHosts.EstimateMemoryUsage recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1000... 
+
+Histogram: Net.DNS.DnsHosts.FileSize recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Net.DNS.UpgradeConfig.Ineligible.DohSpecified recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Net.DNS.UpgradeConfig.Ineligible.UnhandledOptions recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Net.NumQuicSessionsAtShutdown recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Net.QuicSession.CloseAllSessionsError recorded 1 samples (flags = 0x1)
+3  -O                                                                        (1 = 100.0%)
+
+Histogram: Net.QuicSession.FinchConfigIsValid recorded 1 samples, mean = 1.0 (flags = 0x1)
+0  O                                                                         (0 = 0.0%)
+1  -O                                                                        (1 = 100.0%) {0.0%}
+2  O                                                                         (0 = 0.0%) {100.0%}
+
+Histogram: Net.RestrictedCookieManager.GetCookiesString.Count30Seconds recorded 0 samples (flags = 0x1)
+0 ... 
+
+Histogram: Scheduling.ThreadController.ActiveIntervalDuration.Any.Other recorded 1 samples, mean = 15.0 (flags = 0x1)
+0   ... 
+14  -O                                                                        (1 = 100.0%) {0.0%}
+17  ... 
+
+Histogram: Scheduling.ThreadController.ActiveIntervalDuration.Medium.Other recorded 1 samples, mean = 15.0 (flags = 0x1)
+0   ... 
+15  -O                                                                        (1 = 100.0%) {0.0%}
+16  ... 
+
+Histogram: Scheduling.ThreadController.ActiveIntervalOffCpuDuration.Any.Other recorded 1 samples, mean = 15.0 (flags = 0x1)
+0   ... 
+14  -O                                                                        (1 = 100.0%) {0.0%}
+17  ... 
+
+Histogram: Scheduling.ThreadController.ActiveIntervalOffCpuDuration.Medium.Other recorded 1 samples, mean = 15.0 (flags = 0x1)
+0   ... 
+15  -O                                                                        (1 = 100.0%) {0.0%}
+16  ... 
+
+Histogram: Scheduling.ThreadController.ActiveIntervalOnCpuDuration.Any.Other recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Scheduling.ThreadController.ActiveIntervalOnCpuDuration.Medium.Other recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Scheduling.ThreadController.ActiveIntervalOnCpuPercentage.Any.Other recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Scheduling.ThreadController.ActiveIntervalOnCpuPercentage.Medium.Other recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Scheduling.ThreadController.IdleDuration.Any.Other recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+Histogram: Scheduling.ThreadController.IdleDuration.Short.Other recorded 1 samples, mean = 148.0 (flags = 0x1)
+0    ... 
+142  -O                                                                        (1 = 100.0%) {0.0%}
+149  ... 
+
+Histogram: ThreadPool.UnnecessaryWakeup.ContentChild.Foreground recorded 2 samples, mean = 1.0 (flags = 0x1)
+0  O                                                                         (0 = 0.0%)
+1  --O                                                                       (2 = 100.0%) {0.0%}
+2  O                                                                         (0 = 0.0%) {100.0%}
+
+Histogram: UMA.ChildProcess.Ping.SharedMemorySetUp recorded 1 samples, mean = 1.0 (flags = 0x1)
+0  O                                                                         (0 = 0.0%)
+1  -O                                                                        (1 = 100.0%) {0.0%}
+2  ... 
+
+Histogram: Variations.Limits.VariationKeySize.Default recorded 1 samples, mean = 0.0 (flags = 0x1)
+0  -O                                                                        (1 = 100.0%)
+1  ... 
+
+

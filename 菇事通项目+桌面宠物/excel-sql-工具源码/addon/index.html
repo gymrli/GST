@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+    <meta charset="utf-8">
+    <title>Excel工具箱</title>
+    <!--
+      这个文件是 WPS 加载项的【入口文件（主资源）】，WPS 启动时加载它。
+
+      必须用静态 script 标签按依赖顺序引入，不要用 document.write 动态注入：
+      WPS 会在主资源解析完成后立即调用 ribbon 回调
+      （onLoad=OnAddinLoad、getImage=GetImage、onAction=OnXxx），
+      动态注入的脚本可能还没执行，就会报
+      ReferenceError: OnAddinLoad is not defined。
+
+      依赖顺序：图标 -> WPS 适配层 -> 核心算法 -> ribbon 入口（末尾导出全局回调）
+    -->
+    <script type="text/javascript" src="./js/icons.js"></script>
+    <script type="text/javascript" src="./js/api.js"></script>
+    <script type="text/javascript" src="./js/core.js"></script>
+    <script type="text/javascript" src="./js/ribbon.js"></script>
+</html>

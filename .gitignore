@@ -1,0 +1,41 @@
+# 依赖与虚拟环境
+node_modules/
+venv/
+__pycache__/
+*.pyc
+
+# 构建与安装包产物
+dist/
+dist_old*/
+release/
+build/
+electron-dist/
+*.exe
+*.dll
+*.pyd
+*.node
+*.asar
+*.pak
+*.zip
+*.7z
+*.tar
+*.gz
+*.msi
+*.blockmap
+
+# 模型 / 缓存 / 临时文件
+models/
+.paddlex/
+.modelscope/
+tmp/
+logs/
+_backup/
+*.traineddata
+
+# 工具与编辑器本地状态
+.screenshots/
+.trae/
+.trae-html-share-packages/
+.workbuddy/
+.rollback-backup*/
+backup-ui*/

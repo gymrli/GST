@@ -1,0 +1,23 @@
+.page-pad {
+  padding-top: 28rpx;
+}
+
+.ph {
+  color: var(--muted);
+}
+
+/* 只读展示（当前手机号，脱敏） */
+.readonly {
+  height: 48px;
+  min-height: 46px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  padding: 0 24rpx;
+  border: 1rpx dashed var(--border);
+  border-radius: 16rpx;
+  font-size: 30rpx;
+  color: var(--text);
+  background: var(--card);
+  opacity: .85;
+}

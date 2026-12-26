@@ -1,0 +1,84 @@
+<view class="theme-root people-page" style="{{themeStyle}}">
+  <!-- 头部：与网页端「人员查询」tab 一致（标题 + 当前账号角色 + 在职人数） -->
+  <view class="head">
+    <view class="head-main">
+      <view class="head-title">人员查询</view>
+      <view class="head-sub">{{headSub}}</view>
+    </view>
+  </view>
+
+  <!-- 在职 / 离职 切换（2026-12-15 新增：仅管理岗显示，班长只能查在职） -->
+  <view wx:if="{{showTabs}}" class="tabs">
+    <view
+      class="tab-item {{status === 'active' ? 'on' : ''}}"
+      data-status="active"
+      bindtap="switchStatus"
+    >在职人员</view>
+    <view
+      class="tab-item {{status === 'resigned' ? 'on' : ''}}"
+      data-status="resigned"
+      bindtap="switchStatus"
+    >离职人员</view>
+  </view>
+
+  <!-- 搜索：固定不随表格滚动 -->
+  <view class="search-wrap">
+    <view class="search-box">
+      <view class="icon-search"></view>
+      <input
+        class="search-input"
+        value="{{query}}"
+        bindinput="onQueryInput"
+        placeholder="{{searchPlaceholder}}"
+        placeholder-class="ph"
+        confirm-type="search"
+        maxlength="20"
+      />
+      <view wx:if="{{query}}" class="icon-clear" bindtap="clearQuery">×</view>
+    </view>
+    <view wx:if="{{matchTip}}" class="match-tip">{{matchTip}}</view>
+  </view>
+
+  <!-- 名单表格：表头固定，表体独立滚动 -->
+  <view class="table-card">
+    <view class="table-head">
+      <view class="th th-name">姓名</view>
+      <view class="th th-position">岗位</view>
+      <view class="th th-department">部门</view>
+      <view wx:if="{{status === 'resigned'}}" class="th th-resign">离职日期</view>
+      <view wx:else class="th th-phone">电话</view>
+    </view>
+
+    <scroll-view class="table-body" scroll-y show-scrollbar="{{false}}">
+      <view wx:if="{{loading}}" class="state-box">
+        <view class="state-title">{{keyword ? '搜索中…' : loadingText}}</view>
+      </view>
+
+      <view wx:elif="{{err}}" class="state-box" bindtap="retry">
+        <view class="state-err">{{err}}</view>
+        <view class="state-retry">点击重试</view>
+      </view>
+
+      <view wx:elif="{{list.length === 0}}" class="state-box">
+        <view class="state-title">{{keyword ? noMatchText : emptyText}}</view>
+      </view>
+
+      <block wx:else>
+        <view
+          wx:for="{{list}}"
+          wx:key="employeeId"
+          class="tr"
+          hover-class="tr-hover"
+          data-item="{{item}}"
+          bindtap="goDetail"
+        >
+          <view class="td td-name">{{item.name || '—'}}</view>
+          <view class="td td-position">{{item.position || '—'}}</view>
+          <view class="td td-department">{{item.department || '—'}}</view>
+          <view wx:if="{{status === 'resigned'}}" class="td td-resign">{{item.resignationDate || '—'}}</view>
+          <view wx:else class="td td-phone" catchtap="callPhone" data-phone="{{item.phone}}">{{item.phone || '—'}}</view>
+        </view>
+      </block>
+    </scroll-view>
+  </view>
+</view>

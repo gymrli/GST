@@ -1,0 +1,251 @@
+/**
+ * 人员查询（管理岗 / 班长专属 tab）
+ * ------------------------------------------------------------------
+ * 版式对齐手机网页端 app/(tabs)/people.tsx：
+ *  - 头部：标题 + 「姓名 · 角色 + 在职 N 人」
+ *  - 搜索：图标 + 输入框 + 清空按钮，输入防抖 300ms
+ *  - 名单：固定表头 + 表体滚动，四列（姓名 / 岗位 / 部门 / 电话）
+ *  - 电话列可直接拨号，整行点击进入员工详情
+ *
+ * 自适应：整页 100vh flex 纵向布局，表格占满剩余高度；
+ * 列宽用 flex 比例分配，不写死 px，窄屏/宽屏都不会挤成竖排。
+ */
+.people-page {
+  height: 100vh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 24rpx 24rpx calc(134rpx + env(safe-area-inset-bottom));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  padding: 4rpx 8rpx 18rpx;
+}
+
+.head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.head-title {
+  font-size: 38rpx;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--text);
+}
+
+.head-sub {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: var(--sub);
+}
+
+/* 在职 / 离职 切换（2026-12-15 新增） */
+.tabs {
+  display: flex;
+  margin: 0 8rpx 16rpx;
+  padding: 8rpx;
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: 24rpx;
+}
+
+.tab-item {
+  flex: 1;
+  text-align: center;
+  padding: 16rpx 0;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--sub);
+  border-radius: 18rpx;
+}
+
+.tab-item.on {
+  background: var(--primary);
+  color: #fff;
+  font-weight: 700;
+}
+
+.search-wrap {
+  padding: 0 8rpx 14rpx;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 22rpx;
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: 24rpx;
+}
+
+/* 放大镜图标：纯 CSS 画，避免额外图片资源 */
+.icon-search {
+  width: 26rpx;
+  height: 26rpx;
+  border: 3rpx solid var(--muted);
+  border-radius: 50%;
+  position: relative;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.icon-search::after {
+  content: '';
+  position: absolute;
+  right: -9rpx;
+  bottom: -3rpx;
+  width: 13rpx;
+  height: 3rpx;
+  background: var(--muted);
+  transform: rotate(45deg);
+  border-radius: 3rpx;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 92rpx;
+  font-size: 32rpx;
+  color: var(--text);
+}
+
+.ph {
+  color: var(--muted);
+}
+
+.icon-clear {
+  width: 36rpx;
+  height: 36rpx;
+  line-height: 34rpx;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--border);
+  color: var(--sub);
+  font-size: 26rpx;
+  margin-left: 12rpx;
+  flex-shrink: 0;
+}
+
+.match-tip {
+  margin: 12rpx 4rpx 0;
+  font-size: 22rpx;
+  color: var(--muted);
+}
+
+.table-card {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1rpx solid var(--border);
+  border-radius: 24rpx;
+  overflow: hidden;
+}
+
+.table-head {
+  display: flex;
+  align-items: center;
+  background: var(--primary-light);
+  padding: 14rpx 16rpx;
+  flex-shrink: 0;
+}
+
+.th {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: var(--sub);
+  padding: 0 8rpx;
+  box-sizing: border-box;
+}
+
+.table-body {
+  flex: 1;
+  height: 0;
+}
+
+.tr {
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 18rpx 16rpx;
+  box-sizing: border-box;
+  border-top: 1rpx solid var(--border);
+}
+
+.tr-hover {
+  background: var(--primary-light);
+}
+
+.td {
+  font-size: 27rpx;
+  color: var(--text);
+  padding: 0 8rpx;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.td-phone {
+  text-align: right;
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 25rpx;
+}
+
+/* 列宽按内容权重分配，随屏宽自适应 */
+.th-name, .td-name { flex: 1.2; }
+.th-position, .td-position { flex: 1.7; }
+.th-department, .td-department { flex: 2; }
+.th-phone, .td-phone { flex: 1.5; }
+.th-resign, .td-resign {
+  flex: 1.5;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.td-resign { font-size: 25rpx; color: var(--sub); }
+
+.state-box {
+  padding: 90rpx 40rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.state-title {
+  font-size: 25rpx;
+  color: var(--sub);
+  text-align: center;
+  line-height: 1.6;
+}
+
+.state-err {
+  font-size: 26rpx;
+  color: #DC2626;
+  text-align: center;
+  line-height: 1.6;
+}
+
+.state-retry {
+  margin-top: 16rpx;
+  font-size: 25rpx;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+/* 窄屏（≤340px）：rpx 换算后字号偏小，补 px 下限，保证可读与可点 */
+@media (max-width: 340px) {
+  .head-title { font-size: 19px; }
+  .head-sub { font-size: 12px; }
+  .search-input { font-size: 16px; }
+  .th { font-size: 12px; }
+  .td { font-size: 14px; }
+  .td-phone { font-size: 13px; }
+}

@@ -1,0 +1,42 @@
+<import src="../../templates/overview.wxml" />
+<view class="theme-root with-tabbar" style="{{themeStyle}}">
+  <!-- 头部：与网页端 (tabs)/index.tsx 一致（品牌 + 时间 + 刷新，头像 + 姓名 + 部门·岗位） -->
+  <view class="app-header">
+    <view class="header-top">
+      <view class="header-text">
+        <view class="brand-title">壹朵蘑菇·菇事通</view>
+        <view class="brand-clock">{{today}} {{clock}}</view>
+      </view>
+      <view class="refresh-btn" bindtap="onRefreshTap">↻ 刷新</view>
+    </view>
+    <view class="who-row">
+      <view class="avatar">{{userInitial}}</view>
+      <view class="who-main">
+        <view class="who-name">{{user.name || '—'}}</view>
+        <view class="who-sub">{{whoSub}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 企业公告顶部条幅（桌面端「通知管理」发布后同步显示） -->
+  <view class="notice-wrap" wx:if="{{noticeCurrent}}">
+    <view class="notice-bar">
+      <view class="notice-badge">公告</view>
+      <view class="notice-main" bindtap="onNoticeToggle">
+        <view class="notice-title">{{noticeCurrent.title || '企业公告'}}</view>
+        <view class="notice-preview" wx:if="{{!noticeExpanded && noticeCurrent.content}}">{{noticeCurrent.content}}</view>
+      </view>
+      <view class="notice-ctrl" wx:if="{{noticeCount > 1}}" bindtap="onNoticeNext">{{noticeIndex + 1}}/{{noticeCount}} ›</view>
+      <view class="notice-ctrl" bindtap="onNoticeToggle">{{noticeExpanded ? '收起' : '查看'}}</view>
+      <view class="notice-close" bindtap="onNoticeClose">×</view>
+    </view>
+    <view class="notice-body" wx:if="{{noticeExpanded}}">
+      <view class="notice-body-title" wx:if="{{noticeCurrent.title}}">{{noticeCurrent.title}}</view>
+      <text class="notice-body-text">{{noticeCurrent.content || '（暂无正文）'}}</text>
+    </view>
+  </view>
+
+  <view class="page-pad" style="padding-top:24rpx">
+    <template is="overview" data="{{...view}}" />
+  </view>
+</view>

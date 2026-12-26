@@ -1,0 +1,15 @@
+<view class="theme-root privacy-page" style="{{themeStyle}}">
+  <view class="card">
+    <view class="title">{{title}}</view>
+    <view class="meta">版本 {{version}} · 更新日期：{{updatedAt}}</view>
+    <view class="intro">{{intro}}</view>
+
+    <view wx:for="{{sections}}" wx:key="heading" class="section">
+      <view class="heading">{{item.heading}}</view>
+      <view wx:for="{{item.items}}" wx:for-item="line" wx:key="*this" class="para">{{line}}</view>
+    </view>
+  </view>
+
+  <view class="footer">{{footer}}</view>
+  <view class="icp">{{icp}}</view>
+</view>

@@ -1,0 +1,198 @@
+{
+  "name": "miaoda-vite-react-app",
+  "version": "0.3.166",
+  "private": true,
+  "type": "module",
+  "main": "electron-dist/main.js",
+  "description": "壹朵蘑菇 办公系统",
+  "author": "PositionEval Team",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "bash scripts/build.sh",
+    "typecheck": "tsc -p tsconfig.app.json",
+    "lint": "concurrently npm:typecheck npm:lint:eslint",
+    "lint:eslint": "eslint src",
+    "ui:audit": "node scripts/ui-audit.mjs",
+    "precommit": "npm run lint",
+    "prepare": "node scripts/setup-git-hooks.mjs",
+    "electron:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:8001 && electron .\"",
+    "electron:build": "node scripts/electron-build.mjs && tsc -p tsconfig.electron.json",
+    "electron:builder": "electron-builder",
+    "electron:package": "npm run electron:build && electron-builder",
+    "update:server": "node update-server/server.mjs",
+    "update:publish": "node update-server/publish.mjs",
+    "package": "npm run typecheck && npm run electron:package",
+    "deploy:web": "node scripts/release.mjs web",
+    "release": "npm run typecheck && npm run update:publish",
+    "release:all": "node update-server/publish.mjs",
+    "release:local": "SKIP_REMOTE=1 node update-server/publish.mjs",
+    "release:remote": "SKIP_BUILD=1 node update-server/publish.mjs"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.9",
+    "exceljs": "^4.4.0",
+    "fast-formula-parser": "^1.0.19",
+    "fflate": "^0.8.3",
+    "idb": "^8.0.3",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@formkit/auto-animate": "^0.9.0",
+    "@gsap/react": "^2.1.2",
+    "@hookform/resolvers": "^5.2.2",
+    "@lark-apaas/coding-preset-vite-react": "^1.0.13",
+    "@lark-apaas/coding-presets-react": "^0.1.0",
+    "@radix-ui/react-accordion": "^1.2.11",
+    "@radix-ui/react-alert-dialog": "^1.1.14",
+    "@radix-ui/react-aspect-ratio": "^1.1.7",
+    "@radix-ui/react-avatar": "^1.1.10",
+    "@radix-ui/react-checkbox": "^1.3.2",
+    "@radix-ui/react-collapsible": "^1.1.11",
+    "@radix-ui/react-context-menu": "^2.2.14",
+    "@radix-ui/react-dialog": "^1.1.14",
+    "@radix-ui/react-dropdown-menu": "^2.1.14",
+    "@radix-ui/react-hover-card": "^1.1.14",
+    "@radix-ui/react-label": "^2.1.7",
+    "@radix-ui/react-menubar": "^1.1.14",
+    "@radix-ui/react-navigation-menu": "^1.2.13",
+    "@radix-ui/react-popover": "^1.1.14",
+    "@radix-ui/react-progress": "^1.1.7",
+    "@radix-ui/react-radio-group": "^1.3.7",
+    "@radix-ui/react-scroll-area": "^1.2.8",
+    "@radix-ui/react-select": "^2.1.14",
+    "@radix-ui/react-separator": "^1.1.7",
+    "@radix-ui/react-slider": "^1.3.5",
+    "@radix-ui/react-slot": "^1.2.3",
+    "@radix-ui/react-switch": "^1.2.5",
+    "@radix-ui/react-tabs": "^1.1.11",
+    "@radix-ui/react-toggle": "^1.1.9",
+    "@radix-ui/react-toggle-group": "^1.1.10",
+    "@radix-ui/react-tooltip": "^1.1.18",
+    "@tailwindcss/postcss": "^4.0.17",
+    "@tailwindcss/typography": "^0.5.19",
+    "@tailwindcss/vite": "^4.0.17",
+    "@types/node": "^24",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^4.7.0",
+    "autoprefixer": "^10.4.21",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "cmdk": "^1.1.1",
+    "concurrently": "^9",
+    "date-fns": "^4.1.0",
+    "electron": "^32.0.0",
+    "electron-builder": "^24.13.3",
+    "embla-carousel-react": "^8.6.0",
+    "eslint": "^9",
+    "framer-motion": "^12.38.0",
+    "gsap": "^3.15.0",
+    "html2canvas": "^1.4.1",
+    "input-otp": "^1.4.2",
+    "lightningcss": "^1.29.0",
+    "lucide-react": "0.577.0",
+    "next-themes": "^0.4.6",
+    "postcss": "^8.5.6",
+    "postcss-cli": "^11.0.1",
+    "rcedit": "^5.0.1",
+    "react": "^19.2.4",
+    "react-day-picker": "^9.14.0",
+    "react-dom": "^19.2.4",
+    "react-error-boundary": "^6.0.0",
+    "react-hook-form": "^7.72.0",
+    "react-markdown": "^10.1.0",
+    "react-resizable-panels": "^3.0.6",
+    "react-router-dom": "^7.13.2",
+    "recharts": "^2.15.4",
+    "remark-gfm": "^4.0.1",
+    "sharp": "^0.35.3",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.5.0",
+    "tailwindcss": "^3.4.19",
+    "tailwindcss-animate": "^1.0.7",
+    "tw-animate-css": "^1.2.0",
+    "typescript": "~5.9",
+    "vaul": "^1.1.2",
+    "vite": "^6.4.3",
+    "wait-on": "^7.2.0",
+    "xlsx": "^0.18.5",
+    "zod": "^4.3.6"
+  },
+  "build": {
+    "appId": "com.example.position-eval",
+    "productName": "壹朵蘑菇 办公系统",
+    "executableName": "MoguAdmin",
+    "copyright": "李远灿 ©2026",
+    "afterPack": "scripts/after-pack.cjs",
+    "directories": {
+      "output": "release"
+    },
+    "npmRebuild": false,
+    "files": [
+      "dist/**/*",
+      "electron-dist/**/*",
+      "public/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "electron/seed-data",
+        "to": "seed-data",
+        "filter": [
+          "**/*"
+        ]
+      },
+      {
+        "from": "update-server",
+        "to": "update-server",
+        "filter": [
+          "**/*",
+          "!data/**/*",
+          "!www/updates/**/*"
+        ]
+      },
+      {
+        "from": "scripts",
+        "to": "scripts",
+        "filter": [
+          "wechat-group-fetch.py"
+        ]
+      }
+    ],
+    "extraMetadata": {
+      "type": ""
+    },
+    "artifactName": "MushroomTool-V${version}.exe",
+    "icon": "build/icon.png",
+    "publish": {
+      "provider": "generic",
+      "url": "https://liyuancan.cn/updates",
+      "channel": "latest"
+    },
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "壹朵蘑菇 办公系统",
+      "uninstallDisplayName": "壹朵蘑菇 办公系统",
+      "deleteAppDataOnUninstall": false
+    }
+  },
+  "keywords": [],
+  "license": "ISC"
+}

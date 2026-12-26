@@ -1,0 +1,22 @@
+<view class="theme-root page-pad" style="{{themeStyle}}">
+  <view wx:if="{{loading}}" class="empty-box">加载中…</view>
+  <view wx:elif="{{error}}" class="empty-box">
+    <view class="err">{{error}}</view>
+    <view class="link" style="margin-top:16rpx" bindtap="load">点击重试</view>
+  </view>
+  <view wx:elif="{{list.length === 0}}" class="empty-box">你还没有提交过投诉建议</view>
+  <view wx:else>
+    <view wx:for="{{list}}" wx:key="id" class="card opinion-card">
+      <view class="row-between">
+        <text class="hint">{{item.timeText}}</text>
+        <text class="status-badge" style="color:{{item.statusColor}};background:{{item.statusBg}}">{{item.statusText}}</text>
+      </view>
+      <view class="content">{{item.content}}</view>
+      <view wx:if="{{item.attachmentText}}" class="hint" style="margin-top:10rpx">{{item.attachmentText}}</view>
+      <view wx:if="{{item.reply}}" class="reply">
+        <view class="reply-title">{{item.replyTitle}}</view>
+        <view class="reply-text">{{item.reply}}</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,30 @@
+<view class="theme-root page-pad" style="{{themeStyle}}">
+  <view class="field">
+    <view class="field-label">内容（至少 2 字，最多 2000 字）</view>
+    <textarea class="textarea" maxlength="2000" value="{{content}}" bindinput="onContentInput" placeholder="请描述你要反馈的问题或建议" placeholder-class="ph" />
+  </view>
+
+  <view class="field-label" style="margin-top:24rpx">拍照（最多 2 张）</view>
+  <view class="thumb-row">
+    <view wx:for="{{images}}" wx:key="*this" class="thumb-item">
+      <image class="thumb" src="{{item}}" mode="aspectFill" />
+      <view class="thumb-remove" data-index="{{index}}" bindtap="removeImage">×</view>
+    </view>
+    <view wx:if="{{images.length < 2}}" class="add-thumb" bindtap="chooseImages">＋ 拍照</view>
+  </view>
+
+  <view class="field-label" style="margin-top:24rpx">上传文件（最多 2 个，从聊天选择）</view>
+  <view wx:for="{{files}}" wx:key="path" class="file-row">
+    <text style="flex:1">📎 {{item.name}}</text>
+    <text class="link" data-index="{{index}}" bindtap="removeFile">移除</text>
+  </view>
+  <view wx:if="{{files.length < 2}}" class="add-file" bindtap="chooseFiles">＋ 选择文件</view>
+
+  <view class="check-row" style="margin-top:30rpx" bindtap="toggleAnonymous">
+    <view class="check-box {{anonymous ? 'on' : ''}}">{{anonymous ? '✓' : ''}}</view>
+    <text class="check-text">匿名投递</text>
+  </view>
+
+  <button class="btn" style="margin-top:30rpx" loading="{{submitting}}" bindtap="submit">提交</button>
+  <view class="hint" style="margin-top:20rpx">提交后将同步到电脑端意见箱，可在「我的投诉建议」查看处理回复。</view>
+</view>
