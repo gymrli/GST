@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>并发测试 · 400人数据注入（本地测试专用）</title>
+    <style>
+      body { margin: 0; padding: 24px; font-family: system-ui, -apple-system, 'Microsoft YaHei', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; }
+      h2 { margin: 0 0 4px; font-size: 18px; }
+      .sub { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+      button { height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; font-size: 13px; cursor: pointer; margin-right: 8px; }
+      button.primary { background: #0ea5e9; border-color: #0ea5e9; color: #04283a; font-weight: 600; }
+      button.danger { border-color: #7f1d1d; color: #fca5a5; }
+      pre { margin-top: 16px; padding: 12px; background: #111c30; border: 1px solid #1e293b; border-radius: 8px; font-size: 12px; white-space: pre-wrap; max-height: 60vh; overflow: auto; }
+      a { color: #7dd3fc; } code { background: #1e293b; padding: 1px 6px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h2>并发测试 · 双数据注入（两个生产部各 200 人）</h2>
+    <div class="sub">
+      写入 <code>bsm_employees / bsm_attendance_records / bsm_piecework_records</code> 与
+      <code>employees / attendance_records / piecework_records</code>（鹿茸菇）。仅写当前测试浏览器的本地库。
+      先开 <a href="/dev-login.html">dev-login.html</a>，再注入，最后打开 <a href="/#/piecework" target="_blank">应用</a>。
+      参数：<code>?auto=1</code> 自动注入、<code>?clear=1</code> 清空。
+    </div>
+    <button id="seed" class="primary">注入数据</button>
+    <button id="clear" class="danger">清空测试数据</button>
+    <pre id="log">准备就绪。</pre>
+
+    <script>
+      const qs = new URLSearchParams(location.search);
+      const N_BSM = Number(qs.get('bsm') || 200);
+      const N_LR = Number(qs.get('lr') || 200);
+      const logEl = document.getElementById('log');
+      const log = (m) => { logEl.textContent += '\n' + m; };
+
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const addDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+
+      const STORES = [
+        'employees', 'attendance_records', 'piecework_records', 'mushroom_config', 'shift_config',
+        'room_production_config', 'number_config', 'bsm_employees', 'bsm_attendance_records',
+        'ui_settings', 'bsm_piecework_records',
+      ];
+      function sessionUserId() {
+        try { const s = JSON.parse(localStorage.getItem('mogu_user_session') || 'null'); const id = s && s.user && s.user.id; return typeof id === 'number' ? id : null; } catch { return null; }
+      }
+      const UID = sessionUserId();
+      const DB_NAME = UID != null ? `mogu_app_data_u${UID}` : 'mogu_app_data';
+      const scoped = (k) => (UID != null ? `mogu_u${UID}_${k}` : k);
+
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 2);
+          req.onupgradeneeded = () => { const db = req.result; for (const n of STORES) if (!db.objectStoreNames.contains(n)) db.createObjectStore(n, { keyPath: 'key' }); };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+      function putAll(db, store, arr) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readwrite');
+          tx.objectStore(store).put({ key: 'all', __data: arr });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      const SURNAMES = '王李张刘陈杨黄赵吴周徐孙马朱胡郭何高林罗郑梁谢宋唐许韩冯邓曹彭曾肖田董潘袁蔡蒋余杜叶程苏魏吕丁任沈姚卢姜崔钟谭陆汪范金石廖贾夏韦付方白邹孟熊秦邱江尹薛闫段雷侯龙史陶黎贺顾毛郝龚邵万钱严覃武戴莫孔向汤';
+      const empName = (i) => `${SURNAMES[i % SURNAMES.length]}采菇${String(i + 1).padStart(3, '0')}`;
+
+      function makeEmployee(prefix, i, deptPrefix, groups, now) {
+        const bucket = i % 20 === 7 ? 'resign' : i % 10 === 3 ? 'new' : 'old';
+        const hire = bucket === 'old' ? addDays(now, -(90 + ((i * 37) % 600))) : bucket === 'new' ? addDays(now, -(5 + (i % 50))) : addDays(now, -(30 + (i % 20)));
+        const resign = bucket === 'resign' ? addDays(now, -(i % 12)) : '';
+        const regular = bucket === 'old';
+        return {
+          id: `${prefix}_${i + 1}`,
+          name: empName(i),
+          gender: i % 2 ? '女' : '男',
+          phone: `138${String(10000000 + i * 7).slice(-8)}`,
+          idCard: `5000001990${pad2((i % 12) + 1)}${pad2((i % 28) + 1)}${String(1000 + i).slice(-4)}`,
+          age: 22 + (i % 40),
+          department: `${deptPrefix}：${groups[i % groups.length]}`,
+          position: deptPrefix.startsWith('双孢菇') ? '采菇工' : '采收工',
+          supervisor: '测试组长',
+          hireDate: ymd(hire),
+          education: '初中',
+          address: '重庆市',
+          householdAddress: '重庆市',
+          bankAccount: `6222${String(100000000000 + i * 13).slice(-12)}`,
+          bankName: '测试银行',
+          resignationDate: resign ? ymd(resign) : '',
+          emergencyContact: '紧急联系人',
+          emergencyPhone: '139' + String(10000000 + i * 11).slice(-8),
+          isRegularEmployee: regular,
+          regularizationDate: regular ? ymd(addDays(hire, 60)) : '',
+          resignationProcessStatus: resign ? '已办理' : '未办理',
+        };
+      }
+      function buildData() {
+        const now = new Date();
+        const Y = now.getFullYear();
+        const M = now.getMonth() + 1;
+        const todayYmd = ymd(now);
+        const daysInMonth = new Date(Y, M, 0).getDate();
+        const bsmGroups = ['101', '102', '103', '104'];
+        const lrGroups = ['采菇一组', '采菇二组', '采菇三组', '采菇四组'];
+
+        const bsmEmployees = [];
+        for (let i = 0; i < N_BSM; i += 1) bsmEmployees.push(makeEmployee('bsm_load', i, '双孢菇生产部', bsmGroups, now));
+        const lrEmployees = [];
+        for (let i = 0; i < N_LR; i += 1) lrEmployees.push(makeEmployee('lr_load', i, '鹿茸菇生产部', lrGroups, now));
+
+        const BSM_RATES = ['a_cut', 'g230', 'b_cut', 'b40b2', 'c_band', 'c_cut', 'f', 'root_c', 'root_f'];
+
+        function mkAttendance(emps) {
+          const out = [];
+          for (const e of emps) {
+            const start = e.hireDate > `${Y}-${pad2(M)}-01` ? e.hireDate : `${Y}-${pad2(M)}-01`;
+            for (let day = 1; day <= daysInMonth; day += 1) {
+              const date = `${Y}-${pad2(M)}-${pad2(day)}`;
+              if (date > todayYmd) break;
+              if (date < start) continue;
+              if (e.resignationDate && date > e.resignationDate) break;
+              const h = (Number(date.slice(-2)) + Number(e.id.replace(/\D/g, ''))) % 11;
+              const status = h === 0 ? 'half' : h === 4 ? 'leave' : h === 8 ? 'rest' : 'full';
+              out.push({ employeeId: e.id, date, status, overtimeHours: 0 });
+            }
+          }
+          return out;
+        }
+        function mkBsmHarvest(emps) {
+          const out = [];
+          for (let back = 19; back >= 0; back -= 1) {
+            const d = addDays(now, -back);
+            const date = ymd(d);
+            if (d.getMonth() + 1 !== M) continue;
+            for (const e of emps) {
+              if (date < e.hireDate) continue;
+              if (e.resignationDate && date > e.resignationDate) continue;
+              const k = (Number(e.id.replace(/\D/g, '')) + back) % 9;
+              const q = {};
+              q[BSM_RATES[k]] = 20 + ((k + back) % 25);
+              q[BSM_RATES[(k + 3) % 9]] = 10 + ((k * 2 + back) % 15);
+              if (k % 3 === 0) q[BSM_RATES[(k + 6) % 9]] = 5 + (k % 7);
+              out.push({ id: `${e.id}_${date}`, employeeId: e.id, date, quantities: q });
+            }
+          }
+          return out;
+        }
+        function mkLrPiecework(emps) {
+          const out = [];
+          for (let back = 19; back >= 0; back -= 1) {
+            const d = addDays(now, -back);
+            const date = ymd(d);
+            if (d.getMonth() + 1 !== M) continue;
+            for (const e of emps) {
+              if (date < e.hireDate) continue;
+              if (e.resignationDate && date > e.resignationDate) continue;
+              const k = (Number(e.id.replace(/\D/g, '')) + back) % 7;
+              const mushrooms = { a: 30 + (k % 20), b: 15 + ((k * 3) % 12) };
+              if (k % 2 === 0) mushrooms.c = 8 + (k % 5);
+              out.push({ id: `${e.id}_${date}`, employeeId: e.id, date, mushrooms, roomNumber: `${100 + (k % 36)}` });
+            }
+          }
+          return out;
+        }
+        const bsmAttendance = mkAttendance(bsmEmployees);
+        const lrAttendance = mkAttendance(lrEmployees);
+        const bsmHarvest = mkBsmHarvest(bsmEmployees);
+        const lrPiecework = mkLrPiecework(lrEmployees);
+        const jsonBytes =
+          JSON.stringify(bsmEmployees).length + JSON.stringify(lrEmployees).length +
+          JSON.stringify(bsmAttendance).length + JSON.stringify(lrAttendance).length +
+          JSON.stringify(bsmHarvest).length + JSON.stringify(lrPiecework).length;
+        return { bsmEmployees, lrEmployees, bsmAttendance, lrAttendance, bsmHarvest, lrPiecework, jsonBytes };
+      }
+
+      async function runSeed() {
+        const t0 = performance.now();
+        log(`会话用户 id = ${UID == null ? '（未登录，写共享库）' : UID}，目标库 = ${DB_NAME}`);
+        const d = buildData();
+        log(`生成 ${(performance.now() - t0).toFixed(0)}ms：双孢菇 ${d.bsmEmployees.length} 人/考勤 ${d.bsmAttendance.length}/采收 ${d.bsmHarvest.length}；鹿茸菇 ${d.lrEmployees.length} 人/考勤 ${d.lrAttendance.length}/计件 ${d.lrPiecework.length}`);
+        const db = await openDb();
+        await putAll(db, 'bsm_employees', d.bsmEmployees);
+        await putAll(db, 'bsm_attendance_records', d.bsmAttendance);
+        await putAll(db, 'bsm_piecework_records', d.bsmHarvest);
+        await putAll(db, 'employees', d.lrEmployees);
+        await putAll(db, 'attendance_records', d.lrAttendance);
+        await putAll(db, 'piecework_records', d.lrPiecework);
+        db.close();
+        localStorage.setItem('bsm_personnel_employees_data', JSON.stringify(d.bsmEmployees));
+        localStorage.setItem('bsm_personnel_attendance_data', JSON.stringify(d.bsmAttendance));
+        for (const k of ['bsm_piecework_params', 'bsm_piecework_worker_meta', 'bsm_piecework_warehouse', 'bsm_piecework_manual_cols', 'bsm_piecework_month_override', 'bsm_piecework_col_visibility', 'bsm_piecework_newhire_policy', 'bsm_piecework_newhire_overrides']) {
+          localStorage.removeItem(scoped(k));
+        }
+        log(`✔ 写入完成 ${(performance.now() - t0).toFixed(0)}ms，JSON 总量约 ${(d.jsonBytes / 1048576).toFixed(2)} MB`);
+        document.title = 'LOADGEN-DONE';
+      }
+
+      document.getElementById('seed').onclick = () => runSeed().catch((e) => log('✘ ' + (e && e.message)));
+      document.getElementById('clear').onclick = async () => {
+        const db = await openDb();
+        for (const s of ['bsm_employees', 'bsm_attendance_records', 'bsm_piecework_records', 'employees', 'attendance_records', 'piecework_records']) await putAll(db, s, []);
+        db.close();
+        localStorage.removeItem('bsm_personnel_employees_data');
+        localStorage.removeItem('bsm_personnel_attendance_data');
+        log('✔ 已清空测试数据。');
+      };
+
+      if (qs.get('clear') === '1') { document.getElementById('clear').click(); document.title = 'LOADGEN-CLEAR-DONE'; }
+      else if (qs.get('auto') === '1') { runSeed().catch((e) => log('✘ ' + (e && e.message))); }
+    </script>
+  </body>
+</html>

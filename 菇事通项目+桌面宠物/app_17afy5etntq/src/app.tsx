@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react';
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { Toaster } from 'sonner';
-import { Layout, BsmDataProvider } from "@/components/Layout";
+import { Layout, BsmDataProvider, useAppData } from "@/components/Layout";
 import RouteErrorBoundary from '@/components/RouteErrorBoundary';
 import { startVersionCheck } from '@/services/versionCheck';
 import MaintenancePage from '@/pages/MaintenancePage/MaintenancePage';
@@ -41,6 +41,7 @@ import {
 const PRELOAD_PAGE_MODULES: Array<() => Promise<unknown>> = [
   () => import('@/pages/AttendancePage/AttendancePage'),
   () => import('@/pages/PieceworkPage/PieceworkPage'),
+  () => import('@/pages/BsmPieceworkPage/BsmPieceworkPage'),
   () => import('@/pages/PersonnelPage/PersonnelPage'),
   () => import('@/pages/TotalWagePage/TotalWagePage'),
   () => import('@/pages/DashboardPage/DashboardPage'),
@@ -89,6 +90,8 @@ const NotFoundPage = lazy(() => import('@/pages/NotFoundPage/NotFoundPage'));
 const PersonnelPage = lazy(() => import('@/pages/PersonnelPage/PersonnelPage'));
 const AttendancePage = lazy(() => import('@/pages/AttendancePage/AttendancePage'));
 const PieceworkPage = lazy(() => import('@/pages/PieceworkPage/PieceworkPage'));
+// 2026-12-27 新增：双孢菇生产部专属「产能数据」（采菇工计件工资，口径同 Excel 11 月汇总表）
+const BsmPieceworkPage = lazy(() => import('@/pages/BsmPieceworkPage/BsmPieceworkPage'));
 const StageProductionPage = lazy(() => import('@/pages/StageProductionPage/StageProductionPage'));
 const ExcelFunctionsPage = lazy(() => import('@/pages/ExcelFunctionsPage/ExcelFunctionsPage'));
 const DashboardPage = lazy(() => import('@/pages/DashboardPage/DashboardPage'));
@@ -235,6 +238,19 @@ function WebAppGate() {
 }
 
 /**
+ * 产能数据路由分派（2026-12-27）
+ *
+ * 侧边栏「双孢菇生产部 → 产能数据」的 key 仍是 `piecework`（权限 area 不变），
+ * 但双孢菇的产能口径与鹿茸菇完全不同（采菇工 × 品种 × 日），故按 department 分派：
+ *   - 'bsm' → 双孢菇专属 `BsmPieceworkPage`（口径同 Excel 11 月汇总表）
+ *   - 'lr'  → 原 `PieceworkPage`（鹿茸菇，行为零改动）
+ */
+function PieceworkDepartmentDispatch() {
+  const { department } = useAppData();
+  return department === 'bsm' ? <BsmPieceworkPage /> : <PieceworkPage />;
+}
+
+/**
  * 主界面页面表（2026-11-06 Keep-Alive）
  *
  * 必须定义在**模块级**：元素引用保持稳定，`KeepAliveRoutes` 内部缓存才能跨路由存活；
@@ -259,7 +275,8 @@ const MAIN_PAGES: IKeepAlivePage[] = [
   },
   {
     path: 'piecework',
-    element: <SafeRoute fallback={<PieceworkPageSkeleton />}><BsmDataProvider><PieceworkPage /></BsmDataProvider></SafeRoute>,
+    // 2026-12-27：按部门分派（bsm → 双孢菇产能数据；lr → 原鹿茸菇产能数据页）
+    element: <SafeRoute fallback={<PieceworkPageSkeleton />}><BsmDataProvider><PieceworkDepartmentDispatch /></BsmDataProvider></SafeRoute>,
   },
   {
     path: 'stage-production',

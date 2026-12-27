@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>双孢菇产能数据 · 演示数据注入（本地走查用）</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font-family: system-ui, -apple-system, 'Microsoft YaHei', sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        line-height: 1.7;
+      }
+      h2 { margin: 0 0 4px; font-size: 18px; }
+      .sub { color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+      button {
+        height: 34px;
+        padding: 0 14px;
+        border-radius: 8px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #e2e8f0;
+        font-size: 13px;
+        cursor: pointer;
+        margin-right: 8px;
+      }
+      button.primary { background: #0ea5e9; border-color: #0ea5e9; color: #04283a; font-weight: 600; }
+      button.danger { border-color: #7f1d1d; color: #fca5a5; }
+      pre {
+        margin-top: 16px;
+        padding: 12px;
+        background: #111c30;
+        border: 1px solid #1e293b;
+        border-radius: 8px;
+        font-size: 12px;
+        white-space: pre-wrap;
+        max-height: 50vh;
+        overflow: auto;
+      }
+      a { color: #7dd3fc; }
+      code { background: #1e293b; padding: 1px 6px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h2>双孢菇产能数据 · 演示数据注入</h2>
+    <div class="sub">
+      仅用于本地走查：写入 <code>bsm_employees</code> / <code>bsm_attendance_records</code> /
+      <code>bsm_piecework_records</code> 与双孢菇产能配置，<b>不动鹿茸菇任何数据</b>。<br />
+      建议：先在 <a href="/dev-login.html">dev-login.html</a> 写入管理员会话，再回到本页写入演示数据，最后打开
+      <a href="/#/piecework" target="_blank">产能数据</a>（若应用页已打开，写入后请刷新该页）。
+    </div>
+
+    <button id="seed" class="primary">写入演示数据（当前月）</button>
+    <button id="clear" class="danger">清空演示数据</button>
+    <button id="reload">刷新</button>
+
+    <pre id="log">准备就绪。</pre>
+
+    <script>
+      const logEl = document.getElementById('log');
+      const log = (msg) => { logEl.textContent += '\n' + msg; };
+
+      const pad2 = (n) => String(n).padStart(2, '0');
+      const ymd = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+      const addDays = (d, n) => {
+        const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        x.setDate(x.getDate() + n);
+        return x;
+      };
+
+      const STORES = [
+        'employees', 'attendance_records', 'piecework_records', 'mushroom_config', 'shift_config',
+        'room_production_config', 'number_config', 'bsm_employees', 'bsm_attendance_records',
+        'ui_settings', 'bsm_piecework_records',
+      ];
+
+      function sessionUserId() {
+        try {
+          const s = JSON.parse(localStorage.getItem('mogu_user_session') || 'null');
+          const id = s && s.user && s.user.id;
+          return typeof id === 'number' ? id : null;
+        } catch { return null; }
+      }
+      const UID = sessionUserId();
+      const DB_NAME = UID != null ? `mogu_app_data_u${UID}` : 'mogu_app_data';
+      const scoped = (k) => (UID != null ? `mogu_u${UID}_${k}` : k);
+
+      function openDb() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 2);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            for (const name of STORES) {
+              if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath: 'key' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function putAll(db, store, arr) {
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(store, 'readwrite');
+          tx.objectStore(store).put({ key: 'all', __data: arr });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      function buildDemo() {
+        const now = new Date();
+        const Y = now.getFullYear();
+        const M = now.getMonth() + 1;
+        const daysInMonth = new Date(Y, M, 0).getDate();
+        const month = `${Y}-${pad2(M)}`;
+        const monthStart = new Date(Y, M - 1, 1);
+        const todayYmd = ymd(now);
+
+        // 入职日期刻意覆盖：全二期 / 月内一期→二期 / 全一期 / 月中离职 / 已转正
+        // department 写成「双孢菇生产部：组别」——产能数据的组别就是从子部门识别出来的；
+        // 何维故意不写子部门（双孢菇生产部），用于验证「手工组别」兜底。
+        const defs = [
+          { name: '王海琼', gender: '女', hire: addDays(monthStart, -11), group: '101' },
+          { name: '邹超群', gender: '女', hire: addDays(monthStart, -30), group: '101' },
+          { name: '张永会', gender: '男', hire: addDays(monthStart, 9), group: '101' },
+          { name: '龚妮妮', gender: '女', hire: addDays(monthStart, -180), group: '101', regular: true },
+          { name: '李华东', gender: '男', hire: addDays(monthStart, -26), group: '101' },
+          { name: '许艳琼', gender: '女', hire: addDays(monthStart, Math.min(26, daysInMonth - 1)), group: '101' },
+          { name: '李春红', gender: '女', hire: addDays(monthStart, -90), group: '101', resign: addDays(monthStart, 14) },
+          { name: '石胜秀', gender: '女', hire: addDays(monthStart, -11), group: '102' },
+          { name: '周传艳', gender: '女', hire: addDays(monthStart, -11), group: '102' },
+          { name: '何维', gender: '男', hire: addDays(monthStart, -700), group: '', dept: '双孢菇生产部' },
+        ];
+
+        const employees = defs.map((d, i) => ({
+          id: `bsm_demo_${i + 1}`,
+          name: d.name,
+          gender: d.gender,
+          phone: `1380000${String(1000 + i).slice(-4)}`,
+          idCard: `5000001990010${String(100 + i)}`,
+          age: 28 + i,
+          department: d.dept || `双孢菇生产部：${d.group}`,
+          position: '采菇工',
+          supervisor: '演示组长',
+          hireDate: ymd(d.hire),
+          education: '初中',
+          address: '重庆市',
+          householdAddress: '重庆市',
+          bankAccount: `622200000000${String(1000 + i)}`,
+          bankName: '演示银行',
+          resignationDate: d.resign ? ymd(d.resign) : '',
+          emergencyContact: '紧急联系人',
+          emergencyPhone: '13900000000',
+          isRegularEmployee: !!d.regular,
+          regularizationDate: d.regular ? ymd(addDays(monthStart, -60)) : '',
+          resignationProcessStatus: '未办理',
+        }));
+
+        // 出勤：1 号到「今天」，full 为主，穿插 half / leave / rest
+        const attendance = [];
+        for (let i = 0; i < defs.length; i += 1) {
+          const d = defs[i];
+          const empId = employees[i].id;
+          for (let day = 1; day <= daysInMonth; day += 1) {
+            const date = `${Y}-${pad2(M)}-${pad2(day)}`;
+            if (date > todayYmd) continue;
+            if (date < ymd(d.hire)) continue;
+            if (d.resign && date > ymd(d.resign)) continue;
+            let status = 'full';
+            if ((day + i) % 9 === 0) status = 'half';
+            else if ((day + i) % 13 === 0) status = 'leave';
+            else if ((day + i) % 17 === 0) status = 'rest';
+            attendance.push({ employeeId: empId, date, status, overtimeHours: 0 });
+          }
+        }
+
+        // 每日采收：最近 5 天（不跨月）
+        const harvest = [];
+        const sumByRate = {};
+        for (let back = 4; back >= 0; back -= 1) {
+          const dayDate = addDays(now, -back);
+          if (dayDate.getFullYear() !== Y || dayDate.getMonth() + 1 !== M) continue;
+          const date = ymd(dayDate);
+          for (let i = 0; i < defs.length; i += 1) {
+            const d = defs[i];
+            if (date < ymd(d.hire)) continue;
+            if (d.resign && date > ymd(d.resign)) continue;
+            const q = {};
+            if ((i + back) % 2 === 0) {
+              q.g230 = 20 + ((i * 3 + back * 5) % 15);
+              q.c_cut = 30 + ((i * 7 + back * 3) % 20);
+            } else {
+              q.a_cut = 15 + ((i * 5 + back * 2) % 12);
+              q.f = 8 + ((i + back) % 6);
+              q.root_c = 4 + ((i + back) % 3);
+            }
+            for (const k of Object.keys(q)) sumByRate[k] = (sumByRate[k] || 0) + q[k];
+            harvest.push({ id: `${employees[i].id}_${date}`, employeeId: employees[i].id, date, quantities: q });
+          }
+        }
+
+        // 入库：按品种汇总（C切 / F菇 为多对一映射），C切 故意 +3.5 展示「相差」
+        const warehouse = {
+          itemMapping: { 'C切': ['c_cut', 'root_c'], 'F菇': ['f', 'root_f'] },
+          quantities: {
+            'A切': sumByRate.a_cut || 0,
+            '230g': sumByRate.g230 || 0,
+            'B切': sumByRate.b_cut || 0,
+            '4.0B2': sumByRate.b40b2 || 0,
+            'C带': sumByRate.c_band || 0,
+            'C切': (sumByRate.c_cut || 0) + (sumByRate.root_c || 0) + 3.5,
+            'F菇': (sumByRate.f || 0) + (sumByRate.root_f || 0),
+          },
+        };
+
+        const workerMeta = {};
+        defs.forEach((d, i) => { if (d.group) workerMeta[employees[i].id] = { groupNo: d.group }; });
+
+        const wageManual = {};
+        wageManual[`${month}|${employees[0].id}`] = { excellent: 100, remark: '演示数据' };
+
+        return { month, employees, attendance, harvest, warehouse, workerMeta, wageManual };
+      }
+
+      document.getElementById('seed').onclick = async () => {
+        logEl.textContent = '';
+        try {
+          log(`会话用户 id = ${UID == null ? '（未登录，写共享库）' : UID}`);
+          log(`目标库 = ${DB_NAME}`);
+          const demo = buildDemo();
+          const db = await openDb();
+          await putAll(db, 'bsm_employees', demo.employees);
+          await putAll(db, 'bsm_attendance_records', demo.attendance);
+          await putAll(db, 'bsm_piecework_records', demo.harvest);
+          db.close();
+
+          // localStorage 镜像（IndexedDB 不可用时的回退源，与 Layout 写法一致）
+          localStorage.setItem('bsm_personnel_employees_data', JSON.stringify(demo.employees));
+          localStorage.setItem('bsm_personnel_attendance_data', JSON.stringify(demo.attendance));
+
+          // 产能数据配置（user 级）
+          localStorage.setItem(scoped('bsm_piecework_worker_meta'), JSON.stringify(demo.workerMeta));
+          localStorage.setItem(scoped('bsm_piecework_warehouse'), JSON.stringify({ [demo.month]: demo.warehouse }));
+          localStorage.setItem(scoped('bsm_piecework_manual_cols'), JSON.stringify(demo.wageManual));
+          // 参数保持默认（与 Excel 11 月表一致），清掉上次演示残留
+          localStorage.removeItem(scoped('bsm_piecework_params'));
+          localStorage.removeItem(scoped('bsm_piecework_month_override'));
+          localStorage.removeItem(scoped('bsm_piecework_col_visibility'));
+
+          log(`✔ 员工 ${demo.employees.length} 人`);
+          log(`✔ 考勤 ${demo.attendance.length} 条`);
+          log(`✔ 每日采收 ${demo.harvest.length} 条（最近 5 天）`);
+          log(`✔ 入库品项 ${Object.keys(demo.warehouse.quantities).length} 项（C切 故意 +3.5kg 以展示「相差」）`);
+          log(`✔ 月份 = ${demo.month}`);
+          log('完成。请刷新「产能数据」页面（若已打开）。');
+        } catch (err) {
+          log('✘ 写入失败：' + (err && err.message ? err.message : err));
+        }
+      };
+
+      document.getElementById('clear').onclick = async () => {
+        logEl.textContent = '';
+        try {
+          const db = await openDb();
+          await putAll(db, 'bsm_employees', []);
+          await putAll(db, 'bsm_attendance_records', []);
+          await putAll(db, 'bsm_piecework_records', []);
+          db.close();
+          localStorage.removeItem('bsm_personnel_employees_data');
+          localStorage.removeItem('bsm_personnel_attendance_data');
+          for (const k of [
+            'bsm_piecework_params', 'bsm_piecework_worker_meta', 'bsm_piecework_warehouse',
+            'bsm_piecework_month_override', 'bsm_piecework_manual_cols', 'bsm_piecework_col_visibility',
+          ]) {
+            localStorage.removeItem(scoped(k));
+          }
+          log('✔ 已清空双孢菇演示数据（鹿茸菇数据未受影响）。请刷新应用页面。');
+        } catch (err) {
+          log('✘ 清空失败：' + (err && err.message ? err.message : err));
+        }
+      };
+
+      document.getElementById('reload').onclick = () => location.reload();
+
+      // 自动化/无头走查：?auto=1 时自动写入一次（方便脚本化验证）
+      if (location.search.includes('auto')) {
+        document.getElementById('seed').click();
+      }
+    </script>
+  </body>
+</html>
+
+
+
+  </body>
+</html>

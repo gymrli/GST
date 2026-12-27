@@ -3,6 +3,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ===== 2026-12-27：全站跟随窗口宽度自适应缩放 ===== */
+/* Tailwind 的字号/间距都是 rem：根字号随窗口宽度等比缩放即可让「所有页面」跟随窗口放大缩小。
+   1920px 宽 = 16px（与浏览器默认一致，页面不变）；窗口变小最低 13px、变大最高 17px —— 文字大小有上限和下限。 */
+html {
+  font-size: clamp(13px, 0.8333vw, 17px);
+}
+
 /* ===== CSS 变量定义（HSL 通道格式，配合 tailwind.config.js 使用）===== */
 /* 格式：H S% L%，不带 hsl() 外壳，由 Tailwind 的 hsl(var(--xxx) / <alpha-value>) 包裹 */
 :root {

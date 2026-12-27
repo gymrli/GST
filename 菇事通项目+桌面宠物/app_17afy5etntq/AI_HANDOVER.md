@@ -1,7 +1,7 @@
 # AI 代码交接文件（AI_HANDOVER）
 
 > 交接给后续接手的 AI / 开发者。每轮迭代末尾追加一节，写清「做了什么、逻辑隐患、建议修复」。
-> 最近更新：2026-12-21 00:35（0.3.155 已打包 + 部署 + 发布：帮助文档更新、AI 助手工具调用、AI 纠错双保险、微信群格式解析）
+> 最近更新：2026-12-27（双孢菇「产能数据」模块全量落地（v0.55.0 线，未打版本包）+ 组别识别升级 + 并发/容量测试与云服务器配置建议，详见文末「2026-12-27」节）
 > 权威副本（含完整「AI 交付清单 / 需求对照表 / 风险建议」）：
 > `E:\工作台源码\优化提示词记录\壹朵蘑菇办公系统项目AI全栈优化交接文档.md`
 
@@ -1046,3 +1046,40 @@ nginx 只监听 `10.8.0.1:80`（Tailscale Funnel），本机 `127.0.0.1:80` 不�
 **公网验证（node fetch，`https://liyuancan.cn`；旧 ts.net 域名已解析不到）**
 - 14/14 通过：`/mogu/version.json`=0.3.155；入口 `assets/js/index-DZ1hXIYf.js` 与本地哈希一致；抽查分包 `AttendancePage-BBdL-zTb.js` 一致；`/updates/web/latest.json` 与 `/downloads/web/latest.json`=0.3.155 且 buildId 一致；`/updates/latest.yml`、`/downloads/latest.yml`、`/manifest/latest.json`=0.3.155；安装包 HEAD 200 长度 115,058,349、Range 206；`/api/health` ok；`/app-mobile/index.html` 200；`/mapi/health` 200。
 - 云端 exe sha256 与本地一致（`a4c7de4d...`）。
+
+---
+
+## 2026-12-27 双孢菇「产能数据」模块 + 组别识别升级 + 并发测试（本仓库 e:\git 线）
+
+> 本节对应仓库 `e:\git`（GitHub: gymrli/GST，main）。**版本包未打**（仍是 0.3.155 安装包线），应用内版本号 0.55.0；发版前需按 §0 流程重新打包部署。
+
+### A. 新模块：双孢菇生产部 › 产能数据（二级模块，方案+报告见 `docs/`）
+
+- 口径来源：Excel《双孢菇11月工资汇总》四张表；方案 `docs/方案-双孢菇产能数据-UI与功能设计-20261227.md`（§0~§14 含四轮人工核查落地记录）。
+- 页面：`src/pages/BsmPieceworkPage/`（6 页签：每日采收 / 采菇工工资 / 出勤明细 / 新人政策 / 数据核对 / 参数）；路由 `src/app.tsx` 按 `department` 分派（bsm→新页，lr→旧 PieceworkPage，零回归）。
+- 计算：`src/services/bsmPieceworkCalc.ts`（纯函数，可 node 直跑回归：`docs/archive/qa-scripts/qa-1227-bsm-piecework-calc.mjs`，46 项含 11 月真实数据基准：合计 600,361.73、抽样王海琼 3580.4854 / 邹超群 5256.9172）。
+- 数据：`src/data/bsmPiecework.ts`（类型+默认参数）；存储 `src/services/bsmPieceworkStore.ts`——IndexedDB `bsm_piecework_records`（v2 已建表，未升库版本）+ 8 个 user 级 localStorage 键（均已登记 userScopedStorage / userDataBackup，手工列/入库/新人政策修正走本地优先合并）。
+- 关键口径：一期=入职起 30 天、二期=31 天起至转正（「新人政策›政策设置」可调，全局联动工资表 E/F/H/K）；阶梯系数默认取入库合计（11 月表口径 425.19t→0.4）；全勤奖看二期出勤（≥26→100、≥28→150）。
+- 行范围/排序：在职（组别→姓名升序）→ 当月离职（名字标红）→ 之前的离职（仅当月有记录，只读查历史）；`buildWageRows` **不再内部重排**（2026-12-27 图2 反馈的根因修复）。
+- 新人政策：自动推导（不维护名单）+「政策设置」弹窗（一期/二期天数、自动转正日）+ 按人修正（转正状态/政策内状态，存 `bsm_piecework_newhire_overrides`）。
+- 导出：工资页「导出文件」= 一个工作簿两张子表（每日明细 + 采菇工工资合计），`bsmPieceworkExport.ts`。
+- 全局：`src/index.css` 根字号 `clamp(13px, 0.8333vw, 17px)`——全站随窗口宽度自适应缩放（有上下限）。
+- 演示/测试注入页：根目录 `dev-seed-bsm.html`（dev 服务器用）；历史验收脚本在 `docs/archive/qa-scripts/`。
+
+### B. 组别识别规则升级（parseBsmGroupFromDepartment）
+
+- 新格式：`双孢菇-101组` / `双孢菇-采菇一组`（分隔符 `-：:；;` 后以「组」结尾 → 组别，`*组` 通配）；旧格式 `双孢菇生产部：101` 继续兼容。
+- 单一改动点：`src/data/bsmPiecework.ts`；每日采收/采菇工工资/新人政策的组别展示与排序全部经 `useBsmPieceworkData.groupByEmployee` 生效。9/9 用例通过。
+
+### C. 并发与容量测试（报告：`docs/并发测试报告-20261227.md`；脚本 E:\git\_loadtest\）
+
+- 规模：两生产部各 200 人（考勤 10,452、计件 7,764、JSON 1.93MB），生产构建 + 独立静态服务器。
+- 结论：单客户端冷启动 DCL 533ms、工资表 200 行 213ms、检索 15ms、堆 15→36MB；5 客户端并行编辑 50/50 成功、平均 56~66ms、**服务器 CPU 仅 94ms**（本地优先）；静态首载 1.77MB gzip、100 用户并发全量 6.6s 0 错误。
+- **无应用级缺陷**；并发控制台报错均为 Edge 无头基础设施日志（GPU/pipe/task_manager），已逐条定性。
+- 云服务器建议（<1000 在线、并发编辑<10）：**2 vCPU / 4GiB / 40GB SSD / 3~5Mbps + OSS/CDN（推荐）**；自建无 CDN 时 5Mbps 够错峰登录，集中冷启动需按量 50Mbps；注意用户快照存储量（~2MB/份，配 OSS 生命周期）。
+- 架构建议（详见报告 §7）：未登录写共享库建议收紧；实时同步先上「版本号轮询 60s」；传输成本靠 CDN + brotli + 增量快照；静默下载=空闲时版本探测、变更才拉增量。
+
+### D. 待办 / 风险
+
+- 该模块尚未打版本包、未部署云端（nginx mogu 目录仍是 0.3.155）；发版前跑 `npx vite build` + 打包流程，并关注 `manualChunks` 大 chunk 告警（exceljs 940KB / vendor 833KB，可再拆）。
+- `_loadtest/`（E:\git 下，未入库）含压测脚本与浏览器 profile，profile 可删；如需复跑测试先 `node server.mjs` 再起 5 个无头 Edge。

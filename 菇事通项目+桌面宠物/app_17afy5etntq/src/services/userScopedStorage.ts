@@ -64,6 +64,18 @@ export const USER_SCOPED_KEYS = [
   'bsm_task_memo_items',
   // 2026-12-12 新增：干菇每日烘干产量（人工录入，暂无系统数据源）
   'dry_output_daily',
+  // 2026-12-27 新增：双孢菇生产部「产能数据」（采菇工计件工资）配置与录入
+  //   params / worker_meta / warehouse / month_override / col_visibility = 配置与元数据；
+  //   manual_cols = 工资表手工列（Q–T + 备注），属用户录入业务数据（走本地优先合并）
+  'bsm_piecework_params',
+  'bsm_piecework_worker_meta',
+  'bsm_piecework_warehouse',
+  'bsm_piecework_month_override',
+  'bsm_piecework_manual_cols',
+  'bsm_piecework_col_visibility',
+  // 2026-12-27 新增：新人政策设置 + 按人修正（转正状态 / 政策内状态）
+  'bsm_piecework_newhire_policy',
+  'bsm_piecework_newhire_overrides',
   // 2026-12-06 新增：耗材申购「归属申购」选项（条目与图片走独立 IndexedDB，不在此列）
   'purchase_request_categories',
   // 2026-10-14 新增：绩效设置（节假日/满勤/集体停产日期）+ 绩效考核扣除记录

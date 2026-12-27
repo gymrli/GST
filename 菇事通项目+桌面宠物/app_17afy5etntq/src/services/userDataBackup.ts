@@ -241,6 +241,17 @@ const BACKUP_ITEMS: BackupItem[] = [
   { dataType: 'bsm_attendance_records',     storage: 'indexeddb' },
   // v2 新增：双孢菇生产部产能/计件（当前为空数组，供未来业务写入）
   { dataType: 'bsm_piecework_records',      storage: 'indexeddb' },
+  // 2026-12-27 新增：双孢菇产能数据（采菇工计件工资）配置与录入（user 作用域）
+  //   manual_cols / warehouse / worker_meta 属「用户录入业务数据」，在 MERGEABLE_RECORD_DATA_TYPES 里走本地优先合并
+  { dataType: 'bsm_piecework_params',        storage: 'localstorage', localStorageKey: 'bsm_piecework_params',        localStorageScope: 'user', isSettings: true },
+  { dataType: 'bsm_piecework_worker_meta',   storage: 'localstorage', localStorageKey: 'bsm_piecework_worker_meta',   localStorageScope: 'user', isSettings: true },
+  { dataType: 'bsm_piecework_warehouse',     storage: 'localstorage', localStorageKey: 'bsm_piecework_warehouse',     localStorageScope: 'user', isSettings: true },
+  { dataType: 'bsm_piecework_month_override', storage: 'localstorage', localStorageKey: 'bsm_piecework_month_override', localStorageScope: 'user', isSettings: true },
+  { dataType: 'bsm_piecework_manual_cols',   storage: 'localstorage', localStorageKey: 'bsm_piecework_manual_cols',   localStorageScope: 'user', isSettings: true },
+  { dataType: 'bsm_piecework_col_visibility', storage: 'localstorage', localStorageKey: 'bsm_piecework_col_visibility', localStorageScope: 'user', isSettings: true },
+  // 2026-12-27 新增：新人政策设置 + 按人修正（overrides 属用户逐人录入，走本地优先合并）
+  { dataType: 'bsm_piecework_newhire_policy',    storage: 'localstorage', localStorageKey: 'bsm_piecework_newhire_policy',    localStorageScope: 'user', isSettings: true },
+  { dataType: 'bsm_piecework_newhire_overrides', storage: 'localstorage', localStorageKey: 'bsm_piecework_newhire_overrides', localStorageScope: 'user', isSettings: true },
   // ===== localStorage 表（鹿茸菇阶段计件 - 同步访问） =====
   { dataType: 'stage_piecework_records',    storage: 'localstorage', localStorageKey: 'stage_piecework_records' },
   // ===== localStorage 设置（阶段计件设置：全局 key，与业务侧读写一致） =====
@@ -557,6 +568,12 @@ const MERGEABLE_RECORD_DATA_TYPES = new Set<string>([
   'linggu_temporary_leaders',
   'total_wage_shuangbao_attendance_days',
   'total_wage_shuangbao_attendance_pay',
+  // 2026-12-27 新增：双孢菇产能数据里「用户录入的业务数据」（手工列 / 入库 / 组别），本地优先合并
+  'bsm_piecework_manual_cols',
+  'bsm_piecework_warehouse',
+  'bsm_piecework_worker_meta',
+  // 2026-12-27 新增：新人政策按人修正（转正状态 / 政策内状态，用户逐人录入）
+  'bsm_piecework_newhire_overrides',
   // 2026-10-13 新增：待完成任务备忘录（用户录入业务数据，登记为设置但需本地优先合并，
   // 避免换设备下载时冲掉本机新录入的任务）
   'task_memo_items',
@@ -1095,6 +1112,15 @@ const RESTORE_LABELS: Record<string, string> = {
   bsm_employees: '双孢菇人员',
   bsm_attendance_records: '双孢菇考勤',
   bsm_piecework_records: '双孢菇计件',
+  // 2026-12-27 新增：双孢菇产能数据（采菇工计件工资）配置与录入
+  bsm_piecework_params: '双孢菇计件参数',
+  bsm_piecework_worker_meta: '双孢菇班组设置',
+  bsm_piecework_warehouse: '双孢菇入库核对',
+  bsm_piecework_month_override: '双孢菇当月总产量覆盖',
+  bsm_piecework_manual_cols: '双孢菇工资手工列',
+  bsm_piecework_col_visibility: '双孢菇产能列表头设置',
+  bsm_piecework_newhire_policy: '双孢菇新人政策设置',
+  bsm_piecework_newhire_overrides: '双孢菇新人政策修正',
   stage_piecework_records: '阶段计件',
   stage_position_prices: '岗位单价/默认人员',
   purchase_materials: '耗材申购',

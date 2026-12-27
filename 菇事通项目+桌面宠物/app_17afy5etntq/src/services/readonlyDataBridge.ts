@@ -24,6 +24,13 @@ import { getCurrentUser, getSessionToken } from './authService';
 import { normalizeRole } from './rolePermissions';
 import type { AnyStagePieceworkRecord, DefaultQuantityMap, DryingRateMap, StagePositionPrices } from '@/data/stagePiecework';
 import type { IPieceworkRecord, IEmployee, IFinishedProductRecord } from '@/data/personnel';
+import type {
+  IBsmHarvestRecord,
+  IBsmPieceworkParams,
+  IBsmWageManual,
+  IBsmWarehouseMonth,
+  IBsmWorkerMeta,
+} from '@/data/bsmPiecework';
 import type { IRoomCardsData } from './roomCards';
 import type { LaborCostMonthlyMap } from './laborCost';
 import { sanitizeBaggingDailyPlan } from './baggingDailyPlan';
@@ -64,6 +71,15 @@ export interface ICapacityDataSnapshot {
   bsmEmployees: IEmployee[];
   /** 库房成品入库记录（finished_product_storage_data，实际采收口径） */
   finishedProductStorage: IFinishedProductRecord[];
+  /**
+   * 2026-12-27 新增：双孢菇产能数据（采菇工计件工资）随快照分发。
+   * 全部为**可选**字段：旧快照没有这些 data_type 时按空值处理，只读端不报错。
+   */
+  bsmPieceworkRecords?: IBsmHarvestRecord[];
+  bsmPieceworkParams?: IBsmPieceworkParams;
+  bsmPieceworkWarehouse?: Record<string, IBsmWarehouseMonth>;
+  bsmPieceworkWorkerMeta?: Record<string, IBsmWorkerMeta>;
+  bsmPieceworkWageManual?: Record<string, IBsmWageManual>;
 }
 
 // ==================== ro_cache 读写 ====================
@@ -344,6 +360,12 @@ function buildCapacityPayload(latest: Map<string, { payload: unknown; uploadTime
     pieceworkRecords: safeArray<IPieceworkRecord>(latest.get('piecework_records')?.payload),
     bsmEmployees: safeArray<IEmployee>(latest.get('bsm_employees')?.payload),
     finishedProductStorage: safeArray<IFinishedProductRecord>(latest.get('finished_product_storage')?.payload),
+    // 2026-12-27 新增：双孢菇产能数据（缺快照时按空值，只读端不报错）
+    bsmPieceworkRecords: safeArray<IBsmHarvestRecord>(latest.get('bsm_piecework_records')?.payload),
+    bsmPieceworkParams: (latest.get('bsm_piecework_params')?.payload || undefined) as IBsmPieceworkParams | undefined,
+    bsmPieceworkWarehouse: (latest.get('bsm_piecework_warehouse')?.payload || {}) as Record<string, IBsmWarehouseMonth>,
+    bsmPieceworkWorkerMeta: (latest.get('bsm_piecework_worker_meta')?.payload || {}) as Record<string, IBsmWorkerMeta>,
+    bsmPieceworkWageManual: (latest.get('bsm_piecework_manual_cols')?.payload || {}) as Record<string, IBsmWageManual>,
   };
 }
 
@@ -358,7 +380,7 @@ async function tryClerkSnapshot(kind: ReadonlyKind): Promise<FetchOk | null> {
     const latest = latestPayloadByType(json.data as RawServerRecord[]);
     const needed = kind === 'stage_piecework'
       ? ['stage_piecework_records', 'stage_piecework_default_quantities', 'stage_drying_rates', 'production_room_cards', 'monitor_labor_cost_monthly', 'lr_bagging_daily_plan']
-      : ['piecework_records', 'bsm_employees', 'finished_product_storage'];
+      : ['piecework_records', 'bsm_employees', 'finished_product_storage', 'bsm_piecework_records'];
     // 全部所需 data_type 均无快照 → 视为失败（可能服务端拒绝跨用户）
     if (!needed.some((t) => latest.has(t))) return null;
     let fetchedAt = '';
