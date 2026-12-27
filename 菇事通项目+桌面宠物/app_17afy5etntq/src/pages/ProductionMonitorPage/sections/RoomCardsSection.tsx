@@ -32,6 +32,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { confirmAction } from '@/components/ConfirmDialog';
 import {
   loadRoomCards,
   saveRoomCards,
@@ -178,23 +179,29 @@ export default function RoomCardsSection({ canEdit }: RoomCardsSectionProps) {
     [data],
   );
 
-  // ===== 一键清除（R2.1）：受控确认弹层 → clearRoomData → saveRoomCards（广播刷新） =====
-  const [clearTarget, setClearTarget] = useState<number | null>(null);
-
-  // ===== 文字识别（2026-09-27 新增）：弹窗解析搔菌日报 → 写入生育室卡 =====
-  const [ocrOpen, setOcrOpen] = useState(false);
-
-  const confirmClear = () => {
-    if (clearTarget === null) return;
-    const target = clearTarget;
-    setClearTarget(null);
+  // ===== 一键清除（R2.1）：2026-12-27 改走统一 confirmAction → clearRoomData → saveRoomCards（广播刷新） =====
+  // 说明（12-26 报告 3.2 / 2.4-3）：原本为一个确认框单独维护受控 AlertDialog + clearTarget 状态；
+  // 现与其它破坏性操作统一用 ConfirmDialog 的命令式确认（危险色 / 影响说明 / 键盘焦点一致）。
+  const handleClearRequest = async (roomIndex: number) => {
+    const roomNo = data.rooms[roomIndex]?.roomNo ?? '';
+    const ok = await confirmAction({
+      title: '一键清除生育室数据',
+      description: `将清空 ${roomNo}室 的入库日期、入库数量、接种日期。`,
+      impact: '此操作不可恢复。',
+      confirmText: '确认清除',
+      danger: true,
+    });
+    if (!ok) return;
     setData((prev) => {
-      const next = clearRoomData(prev, target);
+      const next = clearRoomData(prev, roomIndex);
       saveRoomCards(next); // 内部 dispatch mogu-room-cards-change → tick 重挂同步
       return next;
     });
-    toast.success(`已清空 ${data.rooms[target]?.roomNo ?? ''}室 的入库日期、入库数量、接种日期`);
+    toast.success(`已清空 ${roomNo}室 的入库日期、入库数量、接种日期`);
   };
+
+  // ===== 文字识别（2026-09-27 新增）：弹窗解析搔菌日报 → 写入生育室卡 =====
+  const [ocrOpen, setOcrOpen] = useState(false);
 
   return (
     <section>
@@ -241,27 +248,13 @@ export default function RoomCardsSection({ canEdit }: RoomCardsSectionProps) {
               onOutChange={(isOut, outDate) => handleOutChange(ri, isOut, outDate)}
               onInStockDate={(date) => handleInStockDate(ri, date)}
               datesWithData={getRoomDataDates(room)}
-              onClear={editable ? () => setClearTarget(ri) : undefined}
+              onClear={editable ? () => handleClearRequest(ri) : undefined}
             />
           ))}
         </div>
       )}
 
-      {/* 一键清除二次确认（R2.1；仅编辑者可见入口，弹层受控） */}
-      <AlertDialog open={clearTarget !== null} onOpenChange={(open) => { if (!open) setClearTarget(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>一键清除生育室数据</AlertDialogTitle>
-            <AlertDialogDescription>
-              将清空 {clearTarget !== null ? `${data.rooms[clearTarget]?.roomNo ?? ''}室` : ''} 的入库日期、入库数量、接种日期，不可撤销。
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmClear}>确认清除</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {/* 一键清除确认已迁到统一 confirmAction（见 handleClearRequest），此处不再保留受控弹层 */}
 
       {/* 文字识别弹窗（2026-09-27 新增；仅编辑者可见入口） */}
       <RoomOcrDialog

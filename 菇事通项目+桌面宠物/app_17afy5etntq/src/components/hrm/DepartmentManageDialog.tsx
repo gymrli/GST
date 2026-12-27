@@ -22,16 +22,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog';
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogCancel,
-  AlertDialogAction,
-} from '@/components/ui/alert-dialog';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Building2, ChevronDown, ChevronUp, GripVertical, Plus, Trash2 } from 'lucide-react';
@@ -63,7 +54,6 @@ export default function DepartmentManageDialog({
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [newName, setNewName] = useState('');
   const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
 
   const reload = useCallback(() => {
     setList(getDepartmentList());
@@ -99,32 +89,38 @@ export default function DepartmentManageDialog({
     else toast.info(`部门「${name}」已存在`);
   }, [newName, reload, onChanged]);
 
-  const handleRemove = useCallback(
+  const doRemove = useCallback(
     (name: string) => {
+      const ok = removeCustomDepartment(name);
+      reload();
+      onChanged?.();
+      if (ok) toast.success(`已删除部门「${name}」`);
+      else toast.error('删除失败');
+    },
+    [reload, onChanged]
+  );
+
+  // 2026-12-27（12-26 报告 3.2 / 2.4-3）：内置部门删除的二次确认由直用 AlertDialog
+  // 改为统一 confirmAction（全局 ConfirmDialogHost 已在 Layout 挂载），文案/危险态/键盘焦点与其他确认框一致。
+  const handleRemove = useCallback(
+    async (name: string) => {
       if ((counts[name] || 0) > 0) {
         toast.error(`「${name}」仍有 ${counts[name]} 名员工，请先调整他们的部门`);
         return;
       }
       // 内置部门删除需二次确认
       if (BUILTIN.has(name)) {
-        setConfirmDelete(name);
-        return;
+        const ok = await confirmAction({
+          title: `删除内置部门「${name}」？`,
+          description: '删除后该部门将从列表中隐藏，后续若有员工导入该部门名会自动恢复。',
+          confirmText: '确认删除',
+          danger: true,
+        });
+        if (!ok) return;
       }
       doRemove(name);
     },
-    [counts]
-  );
-
-  const doRemove = useCallback(
-    (name: string) => {
-      const ok = removeCustomDepartment(name);
-      reload();
-      onChanged?.();
-      setConfirmDelete(null);
-      if (ok) toast.success(`已删除部门「${name}」`);
-      else toast.error('删除失败');
-    },
-    [reload, onChanged]
+    [counts, doRemove]
   );
 
   /** 拖拽排序（HTML5 Drag & Drop） */
@@ -290,24 +286,6 @@ export default function DepartmentManageDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
-
-      <AlertDialog open={!!confirmDelete} onOpenChange={(o) => !o && setConfirmDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认删除内置部门</AlertDialogTitle>
-            <AlertDialogDescription>
-              「{confirmDelete}」是内置默认部门。删除后该部门将从列表中隐藏，
-              后续若有员工导入该部门名会自动恢复。是否确认删除？
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>取消</AlertDialogCancel>
-            <AlertDialogAction onClick={() => confirmDelete && doRemove(confirmDelete)}>
-              确认删除
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Dialog>
   );
 }

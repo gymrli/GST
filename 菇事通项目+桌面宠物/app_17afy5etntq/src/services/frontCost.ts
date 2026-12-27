@@ -368,7 +368,8 @@ export function calcLaborQtySources(
     (snapshot.positionPrices || {}) as Partial<StagePositionPrices>,
     year,
   );
-  const monthPrefix = `${month}-`;
+  // 2026-12-27（12-26 报告 6.2 / 9.7）：出库日键已纳入年份（「年-月-日」），跨年数据同处一表也不会混算
+  const monthPrefix = `${year}-${month}-`;
   let phase4 = 0;
   for (const [k, v] of outbound) {
     if (k.startsWith(monthPrefix)) phase4 += v;

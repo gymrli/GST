@@ -15,6 +15,10 @@
  *   GET  /api/data            — 查询客户端数据（供管理看板使用）
  *   GET  /api/stats           — 数据库统计信息
  *   GET  /api/health          — 健康检查
+ *
+ * 定位（2026-12-26 报告 2.1 / 2.2）：本地 update-server = 更新分发 + 简化数据 API，
+ * 不是线上后端的完整替代。登录 / 注册响应已对齐前端契约（user + token + expires_at +
+ * 机器可读错误码），接口归属与缺口见 docs/接口清单-本地更新服务器与线上后端-20261227.md。
  */
 
 import crypto from 'node:crypto';
@@ -44,7 +48,37 @@ const _secretKey = loadOrCreateSecretKey();
  * 任意值都能换取 24h Token，与 Electron 侧 secrets.ts 的 STARTUP_SECRET 校验
  * 完全脱节。现改为与部署方约定的口令做定长哈希比较（可用环境变量覆盖）。
  */
-const EXPECTED_STARTUP_KEY = process.env.STARTUP_SECRET || '742540124';
+const DEFAULT_STARTUP_KEY = '742540124';
+const EXPECTED_STARTUP_KEY = process.env.STARTUP_SECRET || DEFAULT_STARTUP_KEY;
+
+// 2026-12-27（12-26 报告第九节第 4 条）：默认口令只为本地开发方便，已入库属长期风险。
+// 部署时请注入 STARTUP_SECRET；未注入时启动打一次告警，但不阻断启动（避免影响现有部署）。
+if (!process.env.STARTUP_SECRET) {
+  console.warn(
+    '[API] 未设置环境变量 STARTUP_SECRET，正在使用源码内置的默认启动口令；' +
+    '正式部署请注入 STARTUP_SECRET（与客户端 electron/secrets.ts 保持一致）'
+  );
+}
+
+/** 本地会话 Token 有效期（7 天） */
+const LOCAL_SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
+
+/**
+ * 签发本地会话 Token（对齐线上 /api/auth/login|register 的响应契约）
+ *
+ * 2026-12-27（12-26 报告 2.1 / 9.5）：前端 authService 的 loginRemote / registerRemote
+ * 要求成功响应带 `{ success, user, token, expires_at }`，此前本地服务器登录只返回
+ * `{ success, user }`、注册只返回 `{ success, id, message }`，把本地服务器当完整后端用
+ * 时登录/注册链路直接失败。这里复用 auth.mjs 的 HMAC Token（base64(JSON) 形式，与
+ * authMiddleware 的解析方式一致），仅作为会话凭据返回，不新增服务端会话表。
+ */
+function issueLocalSession() {
+  const tokenObj = issueToken(_secretKey, LOCAL_SESSION_TTL_MS);
+  return {
+    token: Buffer.from(JSON.stringify(tokenObj), 'utf8').toString('base64'),
+    expiresAt: new Date(tokenObj.expiresAt).toISOString(),
+  };
+}
 
 function isStartupKeyValid(input) {
   if (typeof input !== 'string' || !input) return false;
@@ -327,11 +361,19 @@ export async function handleApiRequest(req, res, urlObj) {
 
       const user = verifyUser(username, password);
       if (!user) {
-        sendJson(res, 401, { success: false, error: '用户名或密码错误' });
+        // error 用前端 errMap 认识的机器码，message 保留中文文案（旧客户端读 message 也不受影响）
+        sendJson(res, 401, { success: false, error: 'invalid_credentials', message: '用户名或密码错误' });
         return true;
       }
 
-      sendJson(res, 200, { success: true, user });
+      // 2026-12-27：补 token / expires_at，与线上登录响应契约一致（见 issueLocalSession 注释）
+      const session = issueLocalSession();
+      sendJson(res, 200, {
+        success: true,
+        user,
+        token: session.token,
+        expires_at: session.expiresAt,
+      });
       return true;
     }
 
@@ -345,16 +387,42 @@ export async function handleApiRequest(req, res, urlObj) {
         return true;
       }
 
+      // 2026-12-27（12-26 报告 2.1）：校验口径与线上后端 / 前端 authService 的 errMap 对齐
+      if (typeof username !== 'string' || username.trim().length < 3 || username.trim().length > 50) {
+        sendJson(res, 400, { success: false, error: 'username_length_invalid', message: '用户名长度需 3-50 个字符' });
+        return true;
+      }
+      if (typeof password !== 'string' || password.length < 6) {
+        sendJson(res, 400, { success: false, error: 'password_too_short', message: '密码至少 6 位' });
+        return true;
+      }
+
       // 安全：注册接口不允许由请求体提升为管理员角色，仅接受白名单内的普通角色
       const ALLOWED_REGISTER_ROLES = new Set(['operator', 'viewer', 'user']);
       const safeRole = typeof role === 'string' && ALLOWED_REGISTER_ROLES.has(role) ? role : 'operator';
 
       try {
         const id = createUser(username, password, { display_name, role: safeRole, client_id });
-        sendJson(res, 201, { success: true, id, message: '用户创建成功' });
+        // 2026-12-27：补 user / token / expires_at，与线上注册响应契约一致（见 issueLocalSession 注释）
+        const session = issueLocalSession();
+        sendJson(res, 201, {
+          success: true,
+          id,
+          user: {
+            id,
+            username,
+            display_name: display_name || username,
+            role: safeRole,
+            client_id: client_id || null,
+            last_login_at: null,
+          },
+          token: session.token,
+          expires_at: session.expiresAt,
+          message: '用户创建成功',
+        });
       } catch (err) {
-        if (err.message.includes('UNIQUE')) {
-          sendJson(res, 409, { success: false, error: '用户名已存在' });
+        if (String(err?.message || '').includes('UNIQUE')) {
+          sendJson(res, 409, { success: false, error: 'username_already_exists', message: '用户名已存在' });
         } else {
           sendJson(res, 500, { success: false, error: '创建用户失败' });
         }

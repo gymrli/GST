@@ -226,7 +226,7 @@ function isOutboundPositionName(name: string | undefined): boolean {
  *     绝不逐人相加；
  *   - 调休行（isOnLeave）产量为 0，跳过。
  *
- * @returns Map<`月-日`, 袋子数>（仅含所选 year；月内唯一，年度合计直接求和）
+ * @returns Map<`年-月-日`, 袋子数>（仅含所选 year；键含年份，跨年数据同处一表也不会混算）
  */
 export function collectDryingOutboundDailyBags(
   records: AnyStagePieceworkRecord[],
@@ -255,7 +255,8 @@ export function collectDryingOutboundDailyBags(
     if (qty <= 0) continue;
     const bags = rec.unit === '框' ? qty * BAGS_PER_BASKET : rec.unit === '袋' ? qty : 0;
     if (bags <= 0) continue;
-    const key = `${r.month}-${r.day}`;
+    // 2026-12-27（12-26 报告 6.2 / 9.7）：日键纳入年份，避免跨年数据同处一表时按「月-日」误合并
+    const key = `${r.year}-${r.month}-${r.day}`;
     const cur = daily.get(key) || 0;
     if (bags > cur) daily.set(key, bags);
   }
@@ -385,9 +386,9 @@ export function calcMonitorProductionStats(input: IMonitorStatsInput): IMonitorP
     (snapshot.positionPrices || {}) as Partial<StagePositionPrices>,
     year,
   );
-  const monthKeyPrefix = `${month}-`;
+  const monthKeyPrefix = `${year}-${month}-`;
   const lrRoomOutbound = isDayMode
-    ? (outboundDailyBags.get(`${month}-${day}`) || 0)
+    ? (outboundDailyBags.get(`${year}-${month}-${day}`) || 0)
     : Array.from(outboundDailyBags.entries())
       .filter(([k]) => k.startsWith(monthKeyPrefix))
       .reduce((s, [, v]) => s + v, 0);

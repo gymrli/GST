@@ -18,16 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
+import { confirmAction } from '@/components/ConfirmDialog';
 import { toast } from 'sonner';
 import { Plus } from 'lucide-react';
 import { formatDateYmd } from '@/lib/dateFormat';
@@ -148,9 +139,6 @@ export default function EmployeeEditDialog({
   /** 正在「新增部门」的输入态 */
   const [addingDept, setAddingDept] = useState(false);
   const [newDeptName, setNewDeptName] = useState('');
-  const [resignConfirmOpen, setResignConfirmOpen] = useState(false);
-  const [rehireWarningOpen, setRehireWarningOpen] = useState(false);
-  const [pendingSave, setPendingSave] = useState<EmployeeFormData | null>(null);
 
   useEffect(() => {
     if (open) {
@@ -257,7 +245,7 @@ export default function EmployeeEditDialog({
     [employee, onSave, onOpenChange]
   );
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     // 姓名是员工档案的识别主键，无论如何都要填（表头设置里勾不勾都生效）
     if (!form.name.trim()) {
       toast.error('姓名不能为空');
@@ -276,43 +264,41 @@ export default function EmployeeEditDialog({
       dataToSave.householdAddress = dataToSave.address;
     }
 
+    // 2026-12-27（12-26 报告 3.2 / 2.4-3）：「确认离职」与「已有入职记录」两个二次确认由
+    // 直用 AlertDialog 改为统一 confirmAction（宿主 ConfirmDialogHost 已在 Layout 全局挂载），
+    // 文案、危险态与键盘焦点管理与其他确认框一致。
     if (isEditing && dataToSave.resignationDate) {
-      setPendingSave(dataToSave);
-      setResignConfirmOpen(true);
+      const confirmed = await confirmAction({
+        title: '确认离职',
+        description: '填写了离职日期，保存后该员工将从员工库移除，资料退回人才库（状态标记为"离职"）。',
+        confirmText: '确认离职',
+        danger: true,
+      });
+      if (!confirmed) return;
+      // 2026-10-22：改按员工 id 定位（占位身份证的档案按身份证匹配不到，还可能误删他人）
+      if (employee?.id) {
+        const ok = transferEmployeeToTalentById(employee.id, dataToSave.resignationDate || undefined);
+        if (ok) toast.success('员工已离职，资料已退回人才库');
+        else toast.error('退回人才库失败：未找到该员工');
+      }
+      onOpenChange(false);
       return;
     }
 
     if (!isEditing && dataToSave.idCard) {
       const existingTalent = getTalentByIdCard(dataToSave.idCard);
       if (existingTalent && existingTalent.resignStatus === '离职') {
-        setPendingSave(dataToSave);
-        setRehireWarningOpen(true);
-        return;
+        const confirmed = await confirmAction({
+          title: '已有入职记录',
+          description: '该身份证号在人才库中已有离职记录，确认将作为重新入职处理？',
+          confirmText: '确认入职',
+        });
+        if (!confirmed) return;
       }
     }
 
     executeSave(dataToSave);
-  }, [form, isEditing, executeSave, effectiveColumns]);
-
-  const handleResignConfirm = useCallback(() => {
-    if (!pendingSave) return;
-    // 2026-10-22：改按员工 id 定位（占位身份证的档案按身份证匹配不到，还可能误删他人）
-    if (employee?.id) {
-      const ok = transferEmployeeToTalentById(employee.id, pendingSave.resignationDate || undefined);
-      if (ok) toast.success('员工已离职，资料已退回人才库');
-      else toast.error('退回人才库失败：未找到该员工');
-    }
-    setResignConfirmOpen(false);
-    setPendingSave(null);
-    onOpenChange(false);
-  }, [pendingSave, employee, onOpenChange]);
-
-  const handleRehireConfirm = useCallback(() => {
-    if (!pendingSave) return;
-    setRehireWarningOpen(false);
-    executeSave(pendingSave);
-    setPendingSave(null);
-  }, [pendingSave, executeSave]);
+  }, [form, isEditing, executeSave, effectiveColumns, employee, onOpenChange]);
 
   return (
     <>
@@ -739,44 +725,6 @@ export default function EmployeeEditDialog({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-      <AlertDialog open={resignConfirmOpen} onOpenChange={setResignConfirmOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>确认离职</AlertDialogTitle>
-            <AlertDialogDescription>
-              填写了离职日期，保存后该员工将从员工库移除，资料退回人才库（状态标记为"离职"）。确认继续？
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => { setResignConfirmOpen(false); setPendingSave(null); }}>
-              取消
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleResignConfirm}>
-              确认离职
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      <AlertDialog open={rehireWarningOpen} onOpenChange={setRehireWarningOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>已有入职记录</AlertDialogTitle>
-            <AlertDialogDescription>
-              该身份证号在人才库中已有离职记录，确认将作为重新入职处理？
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => { setRehireWarningOpen(false); setPendingSave(null); }}>
-              取消
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={handleRehireConfirm}>
-              确认入职
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </>
   );
 }
