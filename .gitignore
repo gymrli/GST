@@ -39,3 +39,5 @@ _backup/
 .workbuddy/
 .rollback-backup*/
 backup-ui*/
+.vscode/
+.project-ai/

@@ -18,7 +18,7 @@
  *   total_wage_gender_overrides（保留现场，加载不报错）。
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, ClipboardList, Clock, Download, QrCode, RefreshCw, Settings2, SlidersHorizontal, Upload, Wand2 } from 'lucide-react';
+import { AlertTriangle, ClipboardList, Clock, Download, QrCode, RefreshCw, Settings2, SlidersHorizontal, Upload, UserMinus, Wand2 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { Button } from '@/components/ui/button';
 import { ModuleRefreshButton } from '@/components/ModuleRefreshButton';
@@ -97,6 +97,8 @@ import {
   type ManualColumnId,
 } from './manualColumns';
 import ColumnSettingsDialog from './ColumnSettingsDialog';
+// 2026-12-29：离职人员处理（离职删除 + 已删除名单单选/多选恢复）
+import ResignedHandlingDialog from './ResignedHandlingDialog';
 import PerformanceSettingsDialog from './PerformanceSettingsDialog';
 import PerfDeductionDialog from './PerfDeductionDialog';
 import TaskMemoDialog from './TaskMemoDialog';
@@ -203,6 +205,8 @@ export default function TotalWagePage() {
   const [nonPieceStore, setNonPieceStore] = useState<NonPieceTimedStore>(() => loadNonPieceTimed());
   const [nonPieceOpen, setNonPieceOpen] = useState(false);
   const [columnDialogOpen, setColumnDialogOpen] = useState(false);
+  /** 2026-12-29：离职人员处理弹窗（离职删除 + 已删除名单恢复） */
+  const [resignedDialogOpen, setResignedDialogOpen] = useState(false);
 
   // 手动/外部数据变更触发重算的计数器（修复②：阶段计件记录实时刷新）
   const [dataTick, setDataTick] = useState(0);
@@ -887,8 +891,54 @@ export default function TotalWagePage() {
     const next = { ...excluded, [monthKey]: nextMap };
     setExcluded(next);
     saveJson(EXCLUDED_KEY, next);
-    toast.success(`已删除 ${selectedNames.size} 名人员（当月核算名单，可通过重新选择月份恢复参考值）`);
+    toast.success(`已删除 ${selectedNames.size} 名人员（可在「离职人员处理」弹窗中单选/多选恢复）`);
     setSelectedNames(new Set());
+  };
+
+  /**
+   * 2026-12-29：离职人员处理弹窗 → 删除（写入当月排除名单）
+   *
+   * 与「删除所选」同一份存储（total_wage_excluded，按 monthKey 归档），
+   * 只是入口换成「当月离职人员」自动名单，避免人工逐行勾选。
+   */
+  const handleResignedDelete = (targetMonthKey: string, names: string[]) => {
+    if (names.length === 0) return;
+    const nextMap = { ...(excluded[targetMonthKey] || {}) };
+    for (const n of names) nextMap[n] = true;
+    const next = { ...excluded, [targetMonthKey]: nextMap };
+    setExcluded(next);
+    saveJson(EXCLUDED_KEY, next);
+    // 被删人员若当前正被勾选，同步清掉，避免残留选中态
+    setSelectedNames(prev => {
+      const nextSel = new Set(prev);
+      names.forEach(n => nextSel.delete(n));
+      return nextSel;
+    });
+  };
+
+  /**
+   * 2026-12-29：离职人员处理弹窗 → 恢复（从各月份排除名单移除）
+   *
+   * 只删 total_wage_excluded 里的姓名标记，不动考勤 / 计件 / 人工列任何数据；
+   * 恢复后该人员只要当月有出勤或计件，就会重新出现在工资核算总表里。
+   */
+  const handleResignedRestore = (targets: Record<string, string[]>) => {
+    const next: Record<string, Record<string, boolean>> = { ...excluded };
+    let changed = false;
+    for (const [mk, names] of Object.entries(targets)) {
+      const map = next[mk];
+      if (!map || names.length === 0) continue;
+      const nextMap = { ...map };
+      for (const n of names) {
+        if (nextMap[n] !== undefined) { delete nextMap[n]; changed = true; }
+      }
+      // 空月份键直接移除，避免遗留 { '2026-3': {} } 这种脏数据
+      if (Object.keys(nextMap).length === 0) delete next[mk];
+      else next[mk] = nextMap;
+    }
+    if (!changed) return;
+    setExcluded(next);
+    saveJson(EXCLUDED_KEY, next);
   };
 
   const toggleRowSelected = (name: string) => {
@@ -1321,6 +1371,15 @@ export default function TotalWagePage() {
           variant="outline"
           size="sm"
           className="h-8 text-xs"
+          onClick={() => setResignedDialogOpen(true)}
+          title="离职人员处理：列出当月离职人员可勾选删除出总表；下方已删除名单可按月份单选/多选恢复到总表"
+        >
+          <UserMinus className="size-3.5 mr-1" /> 离职人员处理
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-8 text-xs"
           onClick={() => setPerfSettingsOpen(true)}
           title="配置每月节假日时间段与每人每天金额、全勤奖基准、各阶段集体停产日期"
         >
@@ -1536,6 +1595,19 @@ export default function TotalWagePage() {
         customColumns={customColumns}
         onCustomColumnsChange={handleCustomColumnsChange}
         positionColumns={positionColumnDefs}
+      />
+
+      {/* 离职人员处理（2026-12-29）：离职删除 + 已删除名单单选/多选恢复 */}
+      <ResignedHandlingDialog
+        open={resignedDialogOpen}
+        onOpenChange={setResignedDialogOpen}
+        employees={employees}
+        year={year}
+        month={month}
+        monthKey={monthKey}
+        excluded={excluded}
+        onDelete={handleResignedDelete}
+        onRestore={handleResignedRestore}
       />
 
       {/* 绩效设置（节假日 / 满勤 / 集体停产日期） */}

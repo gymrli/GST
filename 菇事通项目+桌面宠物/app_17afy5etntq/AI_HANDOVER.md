@@ -1083,3 +1083,32 @@ nginx 只监听 `10.8.0.1:80`（Tailscale Funnel），本机 `127.0.0.1:80` 不�
 
 - 该模块尚未打版本包、未部署云端（nginx mogu 目录仍是 0.3.155）；发版前跑 `npx vite build` + 打包流程，并关注 `manualChunks` 大 chunk 告警（exceljs 940KB / vendor 833KB，可再拆）。
 - `_loadtest/`（E:\git 下，未入库）含压测脚本与浏览器 profile，profile 可删；如需复跑测试先 `node server.mjs` 再起 5 个无头 Edge。
+
+---
+
+## 2026-12-29 鹿茸菇总工资核算：新增「离职人员处理」弹窗（离职删除 + 恢复）
+
+> 需求：总工资核算总表新增「离职人员处理」，删除离职人员后，可在弹窗内**单选/多选**把人员恢复回工资核算总表。
+
+### A. 改动文件
+
+- 新增 `src/pages/TotalWagePage/ResignedHandlingDialog.tsx`（弹窗，双区）：
+  - **① 当月离职人员**：按人员信息 `resignationDate`（无则回退 `absenceDate`，与脱岗=离职同口径）解析后 `≤ 当月最后一天` 即入选；已被当月排除的不重复列出。支持姓名/部门检索、全选，勾选后「删除所选」写入 `total_wage_excluded[monthKey]`。
+  - **② 已删除名单**：读取 `total_wage_excluded` 全部月份键，**按月份分组倒序**展示（全部历史月份，非仅当月），支持姓名检索、全选、**单选/多选**「恢复所选」→ 从各月份排除名单移除该姓名（空月份键顺手删除）。
+- 修改 `src/pages/TotalWagePage/TotalWagePage.tsx`：
+  - 工具栏新增「离职人员处理」按钮（`UserMinus` 图标），打开弹窗；弹窗渲染在 `PerformanceSettingsDialog` 之前。
+  - 新增 `handleResignedDelete`（写排除名单，并清掉当前勾选残留）/ `handleResignedRestore`（按 `monthKey → 姓名[]` 移除，只动排除标记）。
+  - 「删除所选」成功提示改为提示可在「离职人员处理」弹窗中单选/多选恢复。
+
+### B. 口径与边界
+
+- 恢复**只**删 `total_wage_excluded` 里的姓名标记，**不动**考勤 / 计件 / 人工列 / 核算方式任何数据；恢复后该人员只要当月有出勤或有计件，即重新出现在总表。
+- 排除名单存的是**姓名**（非 employeeId），弹窗按姓名匹配人员信息取部门/岗位；人员信息已查无此姓名时仍允许恢复，仅置灰并标「人员信息中已无此姓名」。
+- 弹窗不自动切换主表月份（避免「点了恢复但表格还是空」的误解），名单区直接标出所属月份，恢复后需自行切到对应月份查看。
+- 弹窗每次打开重置勾选与检索词；勾选统一用 `Checkbox id + label[htmlFor]`（遵循项目约定，避免 label 内嵌 Radix Checkbox 的双触发风险）。
+- `total_wage_excluded` 未改名/未改结构，`userDataBackup` 等既有登记不受影响。
+
+### C. 验证
+
+- `npm run typecheck` 通过；`npx eslint src/pages/TotalWagePage/ResignedHandlingDialog.tsx src/pages/TotalWagePage/TotalWagePage.tsx` 0 error 0 warning。
+- 未做真机点击走查（需在页面选中月份后点「离职人员处理」验证：删除→出现在 ② 区→勾选恢复→回到总表）。
