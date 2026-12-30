@@ -55,6 +55,8 @@ import {
   isDownMachinePosition,
   calcDownMachineWageRaw,
   isPhase3SharedPosition,
+  isPhase3OneDecimalPosition,
+  toNonNegativeQty1,
   collectIndividualQtyKeys,
   computeQtyShareSwitchQuantities,
   makeQtyShareKey,
@@ -172,6 +174,19 @@ function blockNonIntegerKey(e: { key: string; preventDefault: () => void }): voi
 function toNonNegativeInt(v: number): number {
   if (!Number.isFinite(v) || v <= 0) return 0;
   return Math.floor(v);
+}
+
+/**
+ * 第三阶段组产量取值精度：喷水可录 1 位小数（2026-12-30），其余岗位仍为整数。
+ * 集中在一个函数里，避免输入、均分、重算各处口径不一致。
+ */
+function parseP3GroupYield(v: number, position: string | undefined | null): number {
+  return isPhase3OneDecimalPosition(position) ? toNonNegativeQty1(v) : toNonNegativeInt(v);
+}
+
+/** 组产量均分时是否按整数单位（袋/架/箱/件）商+余数拆分；喷水按小数均分 */
+function isYieldIntegerUnit(unit: string, position: string | undefined | null): boolean {
+  return isIntegerCountUnit(unit) && !isPhase3OneDecimalPosition(position);
 }
 
 /**
@@ -959,7 +974,7 @@ export default function StagePieceworkTable({
         ? dayRecords
             .filter(x => x.groupId === r.groupId && x.position === r.position && !x.isOnLeave)
             .reduce((s, x) => s + (Number(x.quantity) || 0), 0)
-        : toNonNegativeInt(r.groupYield || 0) + toNonNegativeInt(r.groupSecondaryYield || 0);
+        : parseP3GroupYield(r.groupYield || 0, r.position) + parseP3GroupYield(r.groupSecondaryYield || 0, r.position);
       bags += qtyToBags(total, groupRowEntryUnit(r, cfg), BAGS_PER_BASKET);
     }
     return Math.round(bags);
@@ -1008,7 +1023,7 @@ export default function StagePieceworkTable({
       if (seen.has(r.position)) continue;
       seen.add(r.position);
       positions.add(r.position);
-      const total = toNonNegativeInt(r.groupYield || 0) + toNonNegativeInt(r.groupSecondaryYield || 0);
+      const total = parseP3GroupYield(r.groupYield || 0, r.position) + parseP3GroupYield(r.groupSecondaryYield || 0, r.position);
       bags += qtyToBags(total, groupRowEntryUnit(r, findPriceCfg(r.position)), BAGS_PER_BASKET);
     }
     return { total: Math.round(bags), rowCount, positions: Array.from(positions) };
@@ -1132,7 +1147,8 @@ export default function StagePieceworkTable({
      * 任何「写组产量 → 均分」的入口在这里一律不生效，避免把个人产量冲掉。
      */
     if (individualGroupIds.has(groupId)) return;
-    const total = toNonNegativeInt(rawYield);
+    // 2026-12-30：喷水产量允许 1 位小数，其余第三阶段岗位仍取整
+    const total = parseP3GroupYield(rawYield, position);
     setRecords(prev => {
       const rows = prev
         .filter(r =>
@@ -1142,8 +1158,8 @@ export default function StagePieceworkTable({
         .sort((a, b) => a.seq - b.seq);
       if (rows.length === 0) return prev;
       const base = rows[0];
-      const primary = kind === 'primary' ? total : toNonNegativeInt(base.groupYield || 0);
-      const secondary = kind === 'secondary' ? total : toNonNegativeInt(base.groupSecondaryYield || 0);
+      const primary = kind === 'primary' ? total : parseP3GroupYield(base.groupYield || 0, position);
+      const secondary = kind === 'secondary' ? total : parseP3GroupYield(base.groupSecondaryYield || 0, position);
       const stagePriceList = prices[stageKey] || [];
       const posCfg = stagePriceList.find(p => p.name === position);
       /**
@@ -1158,7 +1174,7 @@ export default function StagePieceworkTable({
         primary,
         secondary,
         rows,
-        integerUnit: isIntegerCountUnit(entryUnit),
+        integerUnit: isYieldIntegerUnit(entryUnit, position),
         // 2026-12-24：自定义计件区（如烘干包装）对齐鲜菇采收，按人数等额小数均分，不按整数商余分
         evenDecimal: isCustomStageZoneKey(stageKey),
       });
@@ -2309,7 +2325,7 @@ export default function StagePieceworkTable({
               BAGS_PER_BASKET,
             )
           : qtyToBags(
-              toNonNegativeInt(rows[0].groupYield || 0),
+              parseP3GroupYield(rows[0].groupYield || 0, rows[0].position),
               groupRowEntryUnit(rows[0], cfg),
               BAGS_PER_BASKET,
             );
@@ -2334,7 +2350,10 @@ export default function StagePieceworkTable({
        */
       if (individualGroupIds.has(bucketGroupId)) {
         const sum = sorted.reduce((s, r) => s + (r.isOnLeave ? 0 : toNonNegativeQty(r.quantity)), 0);
-        const groupSum = isIntegerCountUnit(entryUnit) ? Math.round(sum) : toNonNegativeQty(sum);
+        // 2026-12-30：喷水按 1 位小数汇总（其余整数单位仍四舍五入）
+        const groupSum = isPhase3OneDecimalPosition(sorted[0].position)
+          ? toNonNegativeQty1(sum)
+          : isIntegerCountUnit(entryUnit) ? Math.round(sum) : toNonNegativeQty(sum);
         sorted.forEach(r => {
           qtyById.set(r.id, r.isOnLeave ? 0 : toNonNegativeQty(r.quantity));
           groupYieldById.set(r.id, groupSum);
@@ -2354,16 +2373,16 @@ export default function StagePieceworkTable({
         : undefined;
       const gy = derivedBags !== undefined
         ? (entryUnit === '框' ? Math.round(derivedBags / BAGS_PER_BASKET) : derivedBags)
-        : toNonNegativeInt(sorted[0].groupYield || 0);
+        : parseP3GroupYield(sorted[0].groupYield || 0, sorted[0].position);
       /** 批次二（下班后）组产量：只在有人提前下班时才有值（2026-11-14） */
-      const gy2 = toNonNegativeInt(sorted[0].groupSecondaryYield || 0);
+      const gy2 = parseP3GroupYield(sorted[0].groupSecondaryYield || 0, sorted[0].position);
       // 两批次均分：批一全员（提前下班照拿）+ 批二仅未提前下班（与鲜菇采收同口径）
       const { qtyById: groupQty, rawQtyById: groupRawQty } = splitGroupYieldTwoBatch({
         primary: gy,
         secondary: gy2,
         rows: sorted,
-        // 录入口径：以行单位为准（框/袋），整数单位按「商 + 余数」均分
-        integerUnit: isIntegerCountUnit(entryUnit),
+        // 录入口径：以行单位为准（框/袋），整数单位按「商 + 余数」均分；喷水按 1 位小数口径分摊
+        integerUnit: isYieldIntegerUnit(entryUnit, sorted[0].position),
         // 2026-12-24：自定义计件区对齐鲜菇采收，按人数等额小数均分
         evenDecimal: isCustomStageZoneKey(stageKey),
       });
@@ -2399,7 +2418,9 @@ export default function StagePieceworkTable({
       const manualQty = r.manualQuantity === true;
       // 第三阶段默认产量是按「袋」派生的（各小组组产量之和），行单位是框时要先换算，避免 12 倍多算
       const capInRowUnit = isPhase3Stage && r.unit === '框' ? cap / BAGS_PER_BASKET : cap;
-      const q = manualQty ? toNonNegativeQty(r.quantity) : (capInRowUnit > 0 ? capInRowUnit : r.quantity);
+      const q = manualQty
+        ? (isPhase3OneDecimalPosition(r.position) ? toNonNegativeQty1(r.quantity) : toNonNegativeQty(r.quantity))
+        : (capInRowUnit > 0 ? capInRowUnit : r.quantity);
       qtyById.set(r.id, q);
       // 共享产量岗位（一岗多人 / 元·架）：同一天同岗位按分守恒；其余逐行取整
       const shared = stageKey === 'phase3'
@@ -2678,7 +2699,7 @@ export default function StagePieceworkTable({
                   BAGS_PER_BASKET,
                 )
               : qtyToBags(
-                  toNonNegativeInt(rows[0].groupYield || 0),
+                  parseP3GroupYield(rows[0].groupYield || 0, rows[0].position),
                   groupRowEntryUnit(rows[0], cfg),
                   BAGS_PER_BASKET,
                 );
@@ -2700,7 +2721,10 @@ export default function StagePieceworkTable({
            */
           if (sorted[0].groupId && isIndividualOn(sorted[0].groupId, sorted[0].year, sorted[0].month, sorted[0].day)) {
             const sum = sorted.reduce((s, r) => s + (r.isOnLeave ? 0 : toNonNegativeQty(r.quantity)), 0);
-            const groupSum = isIntegerCountUnit(entryUnit) ? Math.round(sum) : toNonNegativeQty(sum);
+            // 2026-12-30：喷水按 1 位小数汇总
+            const groupSum = isPhase3OneDecimalPosition(sorted[0].position)
+              ? toNonNegativeQty1(sum)
+              : isIntegerCountUnit(entryUnit) ? Math.round(sum) : toNonNegativeQty(sum);
             sorted.forEach(r => {
               qtyById.set(r.id, r.isOnLeave ? 0 : toNonNegativeQty(r.quantity));
               groupYieldById.set(r.id, groupSum);
@@ -2714,8 +2738,8 @@ export default function StagePieceworkTable({
             : undefined;
           const gy = derivedBags !== undefined
             ? (entryUnit === '框' ? Math.round(derivedBags / BAGS_PER_BASKET) : derivedBags)
-            : toNonNegativeInt(sorted[0].groupYield || 0);
-          const gy2 = toNonNegativeInt(sorted[0].groupSecondaryYield || 0);
+            : parseP3GroupYield(sorted[0].groupYield || 0, sorted[0].position);
+          const gy2 = parseP3GroupYield(sorted[0].groupSecondaryYield || 0, sorted[0].position);
           // 组产量（两批次）都为 0 的历史行保持原产量/工资（避免把未录组产量的旧数据清零）
           if (gy <= 0 && gy2 <= 0) continue;
           // 2026-11-14：两批次均分（批一全员 / 批二仅未提前下班），与当日重算同一入参口径
@@ -2723,7 +2747,7 @@ export default function StagePieceworkTable({
             primary: gy,
             secondary: gy2,
             rows: sorted,
-            integerUnit: isIntegerCountUnit(entryUnit),
+            integerUnit: isYieldIntegerUnit(entryUnit, sorted[0].position),
             // 2026-12-24：自定义计件区对齐鲜菇采收，按人数等额小数均分
             evenDecimal: isCustomStageZoneKey(stageKey),
           });
@@ -3305,10 +3329,11 @@ export default function StagePieceworkTable({
       // R0（2026-09-20）：袋/架/箱单位数量须为非负整数（架/箱与袋口径一致，isIntegerCountUnit 统一判定）
       if (field === 'quantity' && typeof value === 'number') {
         const target0 = prev.find(r => r.id === id);
-        // 第三阶段未分组记录：人工录入产量为非负整数（2026-10-25）
+        const p3OneDecimal = stageKey === 'phase3' && isPhase3OneDecimalPosition(target0?.position);
+        // 第三阶段未分组记录：人工录入产量为非负整数（2026-10-25）；2026-12-30 起喷水允许 1 位小数
         if (target0 && stageKey === 'phase3' && !target0.groupId) {
-          value = toNonNegativeInt(value);
-        } else if (target0 && isIntegerCountUnit(target0.unit)) {
+          value = p3OneDecimal ? toNonNegativeQty1(value) : toNonNegativeInt(value);
+        } else if (target0 && !p3OneDecimal && isIntegerCountUnit(target0.unit)) {
           value = Math.max(0, Math.floor(value));
         }
       }
@@ -4704,6 +4729,8 @@ export default function StagePieceworkTable({
                       const stayCnt = cnt - earlyCnt;
                       const total = posRows[0]?.groupYield || 0;
                       const total2 = posRows[0]?.groupSecondaryYield || 0;
+                      /** 2026-12-30：喷水允许录 1 位小数，其余第三阶段岗位仍为整数口径 */
+                      const oneDecimalPos = isPhase3OneDecimalPosition(pos);
                       const label = pos === groupPosition ? '组产量' : `${pos}产量`;
                       /** 录入口径 = 行单位（袋/框跟随本车间批量单位） */
                       /** 单位以当前「岗位/单价设置」为准（设置里改了单位/新增岗位，列头和人均立即跟着变） */
@@ -4763,16 +4790,16 @@ export default function StagePieceworkTable({
                               <ZeroQtyInput
                                 name={`p3-group-yield-${g.id}-${pos}`}
                                 aria-label={`${g.name} ${label}`}
-                                inputMode="numeric"
+                                inputMode={oneDecimalPos ? 'decimal' : 'numeric'}
                                 min={0}
-                                step={1}
+                                step={oneDecimalPos ? 0.1 : 1}
                                 disabled={posRows.length === 0}
                                 value={total}
                                 onValueChange={v => applyGroupYield(g.id, pos, v)}
-                                parse={raw => Math.max(0, Math.floor(Number(raw) || 0))}
+                                parse={raw => (oneDecimalPos ? toNonNegativeQty1(Number(raw) || 0) : Math.max(0, Math.floor(Number(raw) || 0)))}
                                 onKeyDown={e => {
                                   if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)) e.preventDefault();
-                                  blockNonIntegerKey(e);
+                                  if (!oneDecimalPos) blockNonIntegerKey(e);
                                 }}
                                 onWheel={e => { (e.target as HTMLInputElement).blur(); }}
                                 className="h-6 w-20 text-right text-xs [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -4782,7 +4809,7 @@ export default function StagePieceworkTable({
                                   : `${derived ? `默认值 = 所有成员当日总产量（袋）${total}，可手动修正；修正后不再自动跟随\n` : ''}`
                                     + (earlyCnt > 0
                                       ? `${g.name}：批次一 = 下班前产量（${posUnit}），按组内 ${cnt} 名非调休人员均分（提前下班 ${earlyCnt} 人照拿）；个人产量 = 下班前产量 ÷ ${cnt}` + (total2 > 0 ? ` + 下班后产量 ÷ ${stayCnt}` : '')
-                                      : `${g.name}：组产量为人工录入的非负整数（${posUnit}），按组内 ${cnt} 名非调休人员均分（个人产量 = 组产量 ÷ ${cnt}），工资 = 个人产量 × 岗位单价`)
+                                      : `${g.name}：组产量为人工录入的${oneDecimalPos ? '非负数字（最多 1 位小数）' : '非负整数'}（${posUnit}），按组内 ${cnt} 名非调休人员均分（个人产量 = 组产量 ÷ ${cnt}），工资 = 个人产量 × 岗位单价`)
                                     + (posUnit === '框'
                                       ? `\n产量单位：框（1 框 = ${BAGS_PER_BASKET} 袋），录入框数即按框单价计算`
                                       : isBagUnit
@@ -4820,15 +4847,15 @@ export default function StagePieceworkTable({
                               <ZeroQtyInput
                                 name={`p3-group-yield2-${g.id}-${pos}`}
                                 aria-label={`${g.name} ${pos} 下班后产量`}
-                                inputMode="numeric"
+                                inputMode={oneDecimalPos ? 'decimal' : 'numeric'}
                                 min={0}
-                                step={1}
+                                step={oneDecimalPos ? 0.1 : 1}
                                 value={total2}
                                 onValueChange={v => applyGroupYield(g.id, pos, v, 'secondary')}
-                                parse={raw => Math.max(0, Math.floor(Number(raw) || 0))}
+                                parse={raw => (oneDecimalPos ? toNonNegativeQty1(Number(raw) || 0) : Math.max(0, Math.floor(Number(raw) || 0)))}
                                 onKeyDown={e => {
                                   if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)) e.preventDefault();
-                                  blockNonIntegerKey(e);
+                                  if (!oneDecimalPos) blockNonIntegerKey(e);
                                 }}
                                 onWheel={e => { (e.target as HTMLInputElement).blur(); }}
                                 className="h-6 w-20 text-right text-xs border-warning/25 bg-warning/5 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
@@ -4916,7 +4943,7 @@ export default function StagePieceworkTable({
                 <div className="px-3 py-2 border-b border-border bg-muted/60 flex items-center gap-2">
                   <span className="text-xs font-semibold">未分组记录（{p3DayView.ungrouped.length}）</span>
                   <span className="text-2xs text-muted-foreground">
-                    产量默认取「每日默认产量」，也可在行内直接录入整数
+                    产量默认取「每日默认产量」，也可在行内直接录入（整数；喷水支持 1 位小数）
                   </span>
                 </div>
                 {renderRecordTable(
@@ -5570,36 +5597,42 @@ const PieceworkRow = memo(function PieceworkRow({
         })()}
       </TableCell>
       <TableCell className="text-right">
-        {quantityEditable ? (
+        {quantityEditable ? (() => {
           /**
-           * 前段「未分组记录」个人产量（2026-10-25 第三阶段首版；2026-11-22 放开到第一/第二阶段）：
-           * 产量默认取「每日默认产量」；人工录入非负数值后以人工值为准（行上可一键恢复默认）。
-           * 2026-12-03：第三阶段「独立产量」小组的行也走这里——产量即个人产量，
-           * 工资 = 个人产量 × 单价（不做组内均分，也没有「恢复默认」）。
+           * 2026-12-30：第三阶段默认整数口径，但「喷水」允许输入 1 位小数；
+           * 其余阶段 / 岗位沿用原逻辑（前段 0.01，后段 0.01）。
            */
+          const oneDecimal = !!qtyIntegerOnly && isPhase3OneDecimalPosition(r.position);
+          const integerOnly = !!qtyIntegerOnly && !oneDecimal;
+          return (
           <div className="flex items-center justify-end gap-1">
             <ZeroQtyInput
               name={`qty-${r.id}`}
               value={r.isOnLeave ? 0 : (r.quantity || 0)}
               onValueChange={v => onUpdate(r.id, 'quantity', v)}
-              parse={qtyIntegerOnly ? (raw => Math.max(0, Math.floor(Number(raw) || 0))) : (raw => toNonNegativeQty(Number(raw)))}
-              inputMode={qtyIntegerOnly ? 'numeric' : 'decimal'}
+              parse={integerOnly
+                ? (raw => Math.max(0, Math.floor(Number(raw) || 0)))
+                : oneDecimal
+                  ? (raw => toNonNegativeQty1(Number(raw) || 0))
+                  : (raw => toNonNegativeQty(Number(raw)))}
+              inputMode={integerOnly ? 'numeric' : 'decimal'}
               min={0}
-              step={qtyIntegerOnly ? 1 : 0.01}
+              step={integerOnly ? 1 : oneDecimal ? 0.1 : 0.01}
               disabled={r.isOnLeave}
               onKeyDown={e => {
                 if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)) e.preventDefault();
-                // 第三阶段只是「袋」整数；第一/第二阶段保留默认产量的 0.01 精度
-                if (qtyIntegerOnly) blockNonIntegerKey(e);
+                // 第三阶段只有喷水可录小数（1 位），其余岗位仍拦掉小数/负号
+                if (integerOnly) blockNonIntegerKey(e);
+                else if (oneDecimal && ['-', '+', 'e', 'E', ','].includes(e.key)) e.preventDefault();
               }}
               onWheel={e => { (e.target as HTMLInputElement).blur(); }}
               className="h-7 text-xs text-right w-20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
               placeholder={r.isOnLeave ? '0' : (r.groupId ? '0' : (r.manualQuantity ? '0' : '默认'))}
               title={r.groupId
-                ? `独立产量小组：本行产量 = 本人当日产量，工资 = 个人产量 × 单价（${qtyIntegerOnly ? '整数' : '两位小数'}，不影响其他成员）`
+                ? `独立产量小组：本行产量 = 本人当日产量，工资 = 个人产量 × 单价（${oneDecimal ? '1 位小数' : integerOnly ? '整数' : '两位小数'}，不影响其他成员）`
                 : r.manualQuantity
-                  ? `已人工录入产量${qtyIntegerOnly ? '（整数）' : ''}：修改上方「每日默认产量」不会覆盖本行；点右侧 ↺ 恢复为默认产量`
-                  : `未人工录入时跟随上方「每日默认产量」；直接输入${qtyIntegerOnly ? '整数' : '数字'}即改为人工产量`}
+                  ? `已人工录入产量${oneDecimal ? '（1 位小数）' : integerOnly ? '（整数）' : ''}：修改上方「每日默认产量」不会覆盖本行；点右侧 ↺ 恢复为默认产量`
+                  : `未人工录入时跟随上方「每日默认产量」；直接输入${oneDecimal ? '数字（最多 1 位小数）' : integerOnly ? '整数' : '数字'}即改为人工产量`}
             />
             {!r.groupId && r.manualQuantity && !r.isOnLeave && (
               <button
@@ -5612,7 +5645,8 @@ const PieceworkRow = memo(function PieceworkRow({
               </button>
             )}
           </div>
-        ) : isFrontStage ? (
+          );
+        })() : isFrontStage ? (
           // 前段：产量由「每日默认产能」统一驱动，只读展示
           <span
             className="block text-right font-mono tabular-nums pr-1 text-foreground/80"

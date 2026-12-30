@@ -543,17 +543,17 @@ export default function TotalWagePage() {
    *
    * 这些天已发过「出勤工资 / 计时工资」；「非计件计时录入」若落在这些天会重复发薪
    * → 工资核算里按日去重，录入面板据此提示并扣掉被忽略的小时。
+   *
+   * 2026-12-30：改为直接取工资核算结果里实际被剔除的日期（`nonPieceSkippedDays`），
+   * 与工资口径完全一致——**当日有计件（有产量/计件工资）的日期不再剔除**，录入的小时照常发计时工资。
    */
   const timedCoveredDaysByName = useMemo(() => {
     const out: Record<string, number[]> = {};
-    for (const [nm, r] of timedCalc) {
-      // 与工资核算同口径：只有包月真的发了钱（出勤工资 / 计时工资 > 0）才算覆盖
-      if (!(Number(r.attendPay) > 0 || Number(r.timedPay) > 0)) continue;
-      const days = r.days.filter(c => c.counted).map(c => c.day);
-      if (days.length > 0) out[nm] = days;
+    for (const r of rows) {
+      if (r.nonPieceSkippedDays && r.nonPieceSkippedDays.length > 0) out[r.name] = r.nonPieceSkippedDays;
     }
     return out;
-  }, [timedCalc]);
+  }, [rows]);
 
   // 姓名模糊查询过滤（双向包含），表格展示与导出均使用过滤结果
   const displayRows = useMemo(() => {

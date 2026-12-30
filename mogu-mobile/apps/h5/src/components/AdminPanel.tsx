@@ -1,19 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
 import { View, Text, ScrollView, Input } from '@tarojs/components';
 import Taro from '@tarojs/taro';
 import Overview from './Overview';
 import Attendance from './Attendance';
 import Piecework from './Piecework';
+import Records from './Records';
 import { adminApi, ApiError, friendlyError, isSessionDead, type AdminEmployee } from '../lib/api';
 import type { SessionUser } from '../lib/store';
 import './admin.scss';
 
-type TabKey = 'overview' | 'attendance' | 'piecework';
+type TabKey = 'overview' | 'attendance' | 'piecework' | 'records';
 
 const TABS: Array<{ key: TabKey; label: string }> = [
   { key: 'overview', label: '概览' },
   { key: 'attendance', label: '考勤' },
   { key: 'piecework', label: '计件' },
+  { key: 'records', label: '绩效与加班' },
 ];
 
 /**
@@ -219,6 +221,28 @@ function EmployeeDetail({
     [token, empId, onExpire],
   );
 
+  const recordsLoader = useMemo(
+    () => ({
+      deductions: async (month: string) => {
+        try {
+          return await adminApi.deductions(token, empId, month);
+        } catch (e) {
+          if (isSessionDead(e)) onExpire();
+          throw e instanceof ApiError ? e : new ApiError('EMPLOYEE', friendlyError(e, '加载失败'));
+        }
+      },
+      overtime: async (month: string) => {
+        try {
+          return await adminApi.overtime(token, empId, month);
+        } catch (e) {
+          if (isSessionDead(e)) onExpire();
+          throw e instanceof ApiError ? e : new ApiError('EMPLOYEE', friendlyError(e, '加载失败'));
+        }
+      },
+    }),
+    [token, empId, onExpire],
+  );
+
   /* 仅用于填充被隐藏的员工端头部信息 */
   const asUser: SessionUser = {
     id: 0,
@@ -258,6 +282,17 @@ function EmployeeDetail({
       ) : null}
       {tab === 'attendance' ? <Attendance token={token} onExpire={onExpire} loader={attendanceLoader} /> : null}
       {tab === 'piecework' ? <Piecework token={token} onExpire={onExpire} loader={pieceworkLoader} /> : null}
+      {tab === 'records' ? (
+        <Records
+          token={token}
+          onExpire={onExpire}
+          loader={recordsLoader}
+          hideHeader
+          empName={emp.name}
+          empDept={emp.department}
+          empPos={emp.position}
+        />
+      ) : null}
     </View>
   );
 }

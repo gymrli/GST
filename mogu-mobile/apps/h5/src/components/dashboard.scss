@@ -397,6 +397,66 @@
   margin-top: 22px;
 }
 
+/* ---------- 绩效与加班明细 ---------- */
+.card-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 12px 2px 4px;
+  gap: 10px;
+}
+
+.ded-total {
+  font-size: 17px;
+  font-weight: 800;
+  color: #dc2626;
+}
+
+.source {
+  display: block;
+  font-size: 10.5px;
+  color: #9ca3af;
+  margin-top: 3px;
+}
+
+.ot-total-wrap {
+  align-items: flex-end;
+}
+
+.ot-total {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.ot-days {
+  font-size: 10.5px;
+  color: #9ca3af;
+  margin-top: 2px;
+}
+
+.info-sub {
+  display: block;
+  font-size: 11px;
+  color: #9ca3af;
+  margin-top: 3px;
+}
+
+.ded-amount {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #dc2626;
+}
+
+.ot-hours {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.divider {
+  height: 1px;
+  background: #e5e7eb;
+}
+
 /* ---------- 月份切换 ---------- */
 .month-bar {
   display: flex;

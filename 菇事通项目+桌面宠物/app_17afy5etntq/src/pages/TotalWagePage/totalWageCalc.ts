@@ -203,6 +203,13 @@ export interface TotalWageRow {
   noOutputTimedPay: number;
   /** 无产量出勤日的逐日明细（日号 → 小时 / 金额），供导出明细使用 */
   noOutputTimedDetail: Array<{ day: number; hours: number; amount: number }>;
+  /**
+   * 2026-12-30：被按日剔除的非计件计时日号（包月已覆盖且当日无计件的日期）
+   *
+   * 口径与工资计算完全一致（当日有计件的日期不剔除）；
+   * 供「非计件计时录入」面板提示与导出的「非计件计时记录表」共用。
+   */
+  nonPieceSkippedDays: number[];
   shuangbaoAttendDays: number;
   shuangbaoAttendPay: number;
   /** 鹿茸菇合计工资（元） */
@@ -379,6 +386,7 @@ export function zeroAbsentWageRow(row: TotalWageRow): void {
   }
   // 2026-12-15 需求 3：无产量出勤明细一并清空
   row.noOutputTimedDetail = [];
+  row.nonPieceSkippedDays = [];
   row.grayAttendInfo = true;
 }
 
@@ -1004,9 +1012,26 @@ export function buildTotalWageRows(p: IBuildTotalWageParams): {
     if (timed) {
       for (const cell of timed.days) if (cell.counted) timedCountedDays.add(cell.day);
     }
-    const nonPieceEff = effectiveNonPieceHours(nonPiece, timedCoveredDays);
+    /**
+     * 2026-12-30 用户口径：**当日有计件**（本人有计件产量或计件工资）时，人工录入的「非计件计时」
+     * 照常计入并发放 13 元/小时计时工资，不再因「包月计时已覆盖」被剔除；
+     * 无计件的已覆盖日仍保持按日剔除（防与包月出勤工资的日薪重复）。
+     */
+    const ownOutputDays = ownOutputDaysByName.get(name);
+    const dayPieceAmount = pieceWageByNameDay.get(name);
+    const nonPieceCovered = new Set<number>();
+    for (const d of timedCoveredDays) {
+      if (ownOutputDays?.has(d)) continue;
+      if ((dayPieceAmount?.get(d) ?? 0) > 0) continue;
+      nonPieceCovered.add(d);
+    }
+    const nonPieceEff = effectiveNonPieceHours(nonPiece, nonPieceCovered);
     const nonPieceHours = r1(nonPieceEff.hours);
-    const nonPiecePay = r2(nonPieceEff.hours * NON_PIECE_TIMED_RATE);
+    /**
+     * 2026-12-30：计时工资按**界面显示的小时**（1 位小数）计算，
+     * 避免录入 1.25h 时出现「显示 1.3 小时、金额却按 1.25×13=16.25」的对不上。
+     */
+    const nonPiecePay = r2(nonPieceHours * NON_PIECE_TIMED_RATE);
     /**
      * 2026-12-15 需求 3：`timedHoursTotal` / `lingguTimedPay` 先留基础值，
      * 「出勤当日无产量」的计时在拿到班组长逐日金额之后再叠加（见下方 noOutputTimed 块）。
@@ -1334,10 +1359,8 @@ export function buildTotalWageRows(p: IBuildTotalWageParams): {
     }
     const noOutputCovered = new Set<number>();
     // ① 本人当天有产量
-    const ownOutputDays = ownOutputDaysByName.get(name);
     if (ownOutputDays) for (const d of ownOutputDays) noOutputCovered.add(d);
     // ② 本人当天有计件 / 移库金额
-    const dayPieceAmount = pieceWageByNameDay.get(name);
     if (dayPieceAmount) {
       for (const [d, v] of dayPieceAmount) if (v > 0) noOutputCovered.add(d);
     }
@@ -1372,14 +1395,23 @@ export function buildTotalWageRows(p: IBuildTotalWageParams): {
         r2(getManualValue(manual, 'lingguAttendPay', monthKey, name)) > 0
         || r2(getManualValue(manual, 'lingguTimedPay', monthKey, name)) > 0
       );
-    const noOutputTimed = noOutputAttended.size > 0 && !manualTimedInUse
+    // 2026-12-30 修复：当包月计时核算已存在时，所有出勤日已由 timed.attendDays 计入，
+    // noOutputTimed 不应再叠加，否则同一出勤日既算「计时出勤天数」又算「无产量计时」，导致重复显示。
+    const noOutputTimed = (!timed && noOutputAttended.size > 0 && !manualTimedInUse)
       ? calcNoOutputTimed({ attended: noOutputAttended, covered: noOutputCovered })
       : emptyNoOutputTimed();
     if (noOutputTimed.amount > 0) {
       lingguTimedPay = r2(lingguTimedPay + noOutputTimed.amount);
       timedHoursTotal = r1(timedHoursTotal + noOutputTimed.hours);
     }
-    const lingguTimedDays = r1(lingguTimedDaysBase + noOutputTimed.days);
+    /**
+     * 2026-12-30 修复（显示重复）：无产量出勤日只按小时计薪（8h/天 × 13 元），
+     * **不再**累加到「鹿茸菇计时出勤（天）」。
+     * 原先 `+ noOutputTimed.days` 会把同一天同时显示成「计时出勤 1.0 天」与「计时 8 小时」：
+     * 计件员工的该列本无出勤工资对应（鹿茸菇出勤（元）= 0），看起来就是同一天被算了两次。
+     * 无产量出勤天数仍保留在 `noOutputTimedDays` / 无产量计时明细子表里供核对。
+     */
+    const lingguTimedDays = r1(lingguTimedDaysBase);
     // 2026-10-21（用户定案）：取消「班组长（元）」列，系数算出的金额并入「计件工资（元）」
     // 2026-10-24：勾选「②不参与本人计件工资计算」的人员，本列恒为 0（含量班组系数金额）
     const pieceWage = showPiece && !pieceWageOff
@@ -1515,6 +1547,7 @@ export function buildTotalWageRows(p: IBuildTotalWageParams): {
       noOutputTimedHours: noOutputTimed.hours,
       noOutputTimedPay: noOutputTimed.amount,
       noOutputTimedDetail: noOutputTimed.detail,
+      nonPieceSkippedDays: nonPieceEff.skippedDays,
       shuangbaoAttendDays: borrowAttendDays,
       shuangbaoAttendPay: borrowAttendPay,
       lingguTotalWage,

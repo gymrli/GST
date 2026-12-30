@@ -43,6 +43,7 @@ _backup/
 
 # Android 原生工程本地配置与构建产物
 local.properties
+keystore.properties
 *.keystore
 !debug.keystore
 .gradle/
@@ -62,3 +63,13 @@ codegen.log
 backup-ui*/
 .vscode/
 .project-ai/
+
+# 本地 APK 打包环境（JDK + Android SDK，体积大，不入库；apk-env 是指向它的 junction）
+APK打包环境/
+apk-env/
+
+# 本地便携工具/构建缓存（不入库）
+/Git/
+**/cmdline-tools/
+.kotlin/
+_keystore/

@@ -1043,7 +1043,7 @@ export function computeHarvestSummary(
     groupSize: number;
     /** 未请假人数（批次二的分母） */
     presentCount: number;
-    /** 参与鲜菇包装分摊的人数（freshPackAffectsWage !== false） */
+    /** 参与鲜菇包装分摊的人数（未请假且 freshPackAffectsWage !== false） */
     packCount: number;
   }
   const dayMeta = new Map<string, DayMeta>();
@@ -1071,7 +1071,8 @@ export function computeHarvestSummary(
     }
     m.groupSize += 1;
     if (!r.isOnLeave) m.presentCount += 1;
-    if (r.freshPackAffectsWage !== false) m.packCount += 1;
+    // 2026-12-30：与 calcHarvestGroupWageDetail 同口径——提前下班（isOnLeave）的人不参与下班后包装分摊
+    if (!r.isOnLeave && r.freshPackAffectsWage !== false) m.packCount += 1;
   }
 
   /**
@@ -1093,8 +1094,8 @@ export function computeHarvestSummary(
     if (packSpecKg > 0) {
       // 批一：全员均分（提前下班的人照拿）
       kg += (meta.packPieces / meta.groupSize) * packSpecKg;
-      // 批二：只分给未提前下班的人
-      if (r.freshPackAffectsWage !== false && meta.packCount > 0) {
+      // 批二：只分给未提前下班的人（未请假且未在包装环节提前下班）
+      if (!r.isOnLeave && r.freshPackAffectsWage !== false && meta.packCount > 0) {
         kg += (meta.packPieces2 / meta.packCount) * packSpecKg;
       }
     }

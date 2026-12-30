@@ -111,7 +111,7 @@ export function buildPieceworkMonth(data: BusinessDataService, name: string, m: 
     const date = pieceworkDate(r);
     if (!date) continue;
     const groupId = String((r as any)?.groupId || '');
-    for (const q of metricsOfRecord(r)) {
+    for (const q of metricsOfRecord(r, data.getCustomZoneLabels())) {
       const key = `${date}|${q.key}`;
       const cur =
         agg.get(key) ||
@@ -248,15 +248,15 @@ export function buildDeductions(data: BusinessDataService, s: Subject, m: string
 }
 
 /**
- * 额外加班小时及对应日期（2026-12-18 新增，口径按工资核算方式分流）
+ * 额外加班小时及对应日期（2026-12-30 口径调整）
  * ------------------------------------------------------------------
  * 员工端 GET /api/overtime 与管理员端
  * GET /api/admin/employees/:empId/overtime 返回结构完全一致：
  *   { month, mode, source, snapshotAt, totalHours, days: [{ date, hours, note? }] }
  * 口径：
- *   - 核算方式=计件 → 电脑端「总工资核算 → 非计件计时录入」的记录（计件人员唯一口径，本人也走这份）；
  *   - 核算方式=包月 → 智能考勤当天 overtimeHours > 0 的日期；
- *   - 混合/未设置 → 暂按智能考勤，`mode` 原样返回供前端提示。
+ *   - 核算方式=计件/混合 → 电脑端「总工资核算 → 非计件计时录入」的记录；
+ *   - 未设置 → 暂按智能考勤，`mode` 原样返回供前端提示。
  */
 export function buildOvertime(data: BusinessDataService, s: Subject, m: string) {
   const r = data.overtimeOfMonth(s.name, s.empId, m);

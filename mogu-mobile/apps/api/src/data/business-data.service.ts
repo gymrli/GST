@@ -47,6 +47,14 @@ const NON_PIECE_TIMED_TYPE = 'total_wage_non_piece_timed';
 /** 工资核算方式（每人每月 piece/monthly/mixed）的快照类型 */
 const CALC_MODES_TYPE = 'total_wage_calc_modes';
 
+/**
+ * 自定义计件分区定义快照（电脑端「阶段计件 → 新增自定义分区」上传，2026-11-12 起）
+ * 结构：ICustomStageZone[] —— [{ key: 'custom_<毫秒>', label: '牛肝菌打包计件', ... }]
+ * 计件记录里 stageKey 直接引用这里的 key；手机端若不加载它，界面会把 key 原样显示成
+ * `custom_1797753587367`（2026-12-30 线上乱码问题）。
+ */
+const CUSTOM_STAGE_ZONES_TYPE = 'stage_custom_zones';
+
 /** 单条绩效扣除明细（与电脑端 perfDeduction.ts 的 IDeductionEntry 一致） */
 export interface PerfDeductionEntry {
   /** 发生日期 YYYY-MM-DD */
@@ -98,6 +106,8 @@ export class BusinessDataService implements OnApplicationBootstrap {
   private nonPieceUploadedAt = '';
   /** 工资核算方式：{ [YYYY-MM]: Map<姓名, 'piece'|'monthly'|'mixed'> } */
   private calcModeByMonth = new Map<string, Map<string, string>>();
+  /** 自定义计件分区 key → 显示名（如 custom_1797753587367 → 牛肝菌打包计件） */
+  private customZoneLabels = new Map<string, string>();
 
   /** 每个数据类型的「变化指纹」：upload_time|maxId|行数，任一变化即认为有新快照 */
   private stamps: Record<string, string> = {};
@@ -199,6 +209,8 @@ export class BusinessDataService implements OnApplicationBootstrap {
     // 非计件计时录入 + 工资核算方式：决定「额外加班」取哪一份数据
     await this.loadNonPieceTimed();
     await this.loadCalcModes();
+    // 自定义计件分区名称：决定 custom_<时间戳> 这类 stageKey 的显示名
+    await this.loadCustomStageZones();
 
     if (!changed.length && this.loaded) return;
 
@@ -592,17 +604,55 @@ export class BusinessDataService implements OnApplicationBootstrap {
     return v === 'piece' || v === 'monthly' || v === 'mixed' ? v : '';
   }
 
+  /**
+   * 读取「自定义计件分区定义」——`stage_custom_zones` 最新快照（数组型，体积极小）。
+   * 结构：[{ key: 'custom_<毫秒时间戳>', label: '牛肝菌打包计件', section, mode, createdAt }]
+   * 用途：计件记录 stageKey 为 custom_* 时，把 key 翻译成中文分区名展示。
+   * 读不到 / 坏数据时清空映射（界面回退显示原始 key，不影响考勤计件主流程）。
+   */
+  private async loadCustomStageZones(): Promise<void> {
+    try {
+      const rows = await this.prisma.$queryRawUnsafe<Array<{ payload: string }>>(
+        `SELECT payload FROM client_data WHERE user_id = ? AND data_type = ? ORDER BY upload_time DESC, id DESC LIMIT 1`,
+        this.sourceUserId,
+        CUSTOM_STAGE_ZONES_TYPE,
+      );
+      if (!rows.length) {
+        this.customZoneLabels = new Map();
+        return;
+      }
+      const parsed = JSON.parse(rows[0].payload);
+      if (!Array.isArray(parsed)) return;
+      const next = new Map<string, string>();
+      for (const item of parsed) {
+        if (!item || typeof item !== 'object') continue;
+        const rec = item as Record<string, unknown>;
+        const key = typeof rec.key === 'string' ? rec.key.trim() : '';
+        const label = typeof rec.label === 'string' ? rec.label.trim() : '';
+        if (key && label) next.set(key, label);
+      }
+      this.customZoneLabels = next;
+    } catch (e) {
+      this.logger.warn(`读取自定义计件分区失败：${(e as any)?.message || e}`);
+    }
+  }
+
+  /** 自定义计件分区 key → 中文显示名（供 metricsOfRecord / 视图层翻译 stageKey） */
+  getCustomZoneLabels(): Map<string, string> {
+    return this.customZoneLabels;
+  }
+
   /** 非计件计时录入快照的上传时间（ISO）；无快照返回 null */
   getNonPieceTimedSnapshotTime(): string | null {
     return this.nonPieceUploadedAt || null;
   }
 
   /**
-   * 某人某月的额外加班（2026-12-18 口径调整）
+   * 某人某月的额外加班（2026-12-30 口径调整）
    * ------------------------------------------------------------------
-   * 核算方式 = 计件 → 取「总工资核算 → 非计件计时录入」的记录；
    * 核算方式 = 包月 → 取智能考勤当天 overtimeHours > 0 的日期；
-   * 混合 / 未设置 → 暂按智能考勤（并在返回值里带 mode，前端提示口径）。
+   * 核算方式 = 计件 / 混合 → 取「总工资核算 → 非计件计时录入」的记录；
+   * 未设置 → 暂按智能考勤（并在返回值里带 mode，前端提示口径）。
    * 非计件计时录入同一天可能多条，按日期合并小时、备注用「；」拼接。
    */
   overtimeOfMonth(name: string, empId: string, month: string): {
@@ -613,7 +663,7 @@ export class BusinessDataService implements OnApplicationBootstrap {
     days: Array<{ date: string; hours: number; note?: string }>;
   } {
     const mode = this.calcModeOf(name, month);
-    if (mode === 'piece') {
+    if (mode === 'piece' || mode === 'mixed') {
       const list = this.nonPieceByMonth.get(padMonthKey(month))?.get(String(name || '').trim()) || [];
       const byDate = new Map<string, { hours: number; notes: string[] }>();
       for (const rec of list) {
@@ -696,7 +746,7 @@ export class BusinessDataService implements OnApplicationBootstrap {
       this.productionDateSet.add(d);
 
       const gid = String(r.groupId || '');
-      for (const m of metricsOfRecord(r)) {
+      for (const m of metricsOfRecord(r, this.customZoneLabels)) {
         /* 组产量键：
          *  - 采收：当日 + 该小组 + 该岗位（不同小组不同产量，绝不能跨组合并）
          *  - 其他阶段：当日 + 阶段。主系统按「组」录入，同一生产日同阶段每行 quantity 相同，
@@ -1001,7 +1051,7 @@ export class BusinessDataService implements OnApplicationBootstrap {
     const stageAgg = new Map<string, { qty: number; wage: number; unit: string; label: string }>();
 
     for (const r of recs) {
-      for (const m of metricsOfRecord(r)) {
+      for (const m of metricsOfRecord(r, this.customZoneLabels)) {
         totalWage += m.wage;
 
         const sAgg = stageAgg.get(m.key) || { qty: 0, wage: 0, unit: m.unit, label: m.label };
@@ -1063,7 +1113,7 @@ export class BusinessDataService implements OnApplicationBootstrap {
       if (!date) return m;
       for (const r of all) {
         if (pieceworkDate(r) !== date) continue;
-        for (const q of metricsOfRecord(r)) {
+        for (const q of metricsOfRecord(r, this.customZoneLabels)) {
           const cur = m.get(q.key) || { qty: 0, unit: q.unit, label: q.label };
           cur.qty += q.qty;
           m.set(q.key, cur);
@@ -1201,7 +1251,7 @@ const HARVEST_PARTS: Array<{ name: string; unit: string }> = [
   { name: '切根包装', unit: '件' },
 ];
 
-export function metricsOfRecord(r: any): MetricQty[] {
+export function metricsOfRecord(r: any, customZoneLabels?: Map<string, string>): MetricQty[] {
   if (r?.stageKey === 'harvest' && r?.positionDetail && typeof r.positionDetail === 'object') {
     const out: MetricQty[] = [];
     for (const part of HARVEST_PARTS) {
@@ -1265,8 +1315,16 @@ export function metricsOfRecord(r: any): MetricQty[] {
     ];
   }
 
+  /**
+   * 自定义分区（custom_<时间戳>）不在 STAGE_META 里，必须用快照里的 label 兜底翻译，
+   * 否则界面会把内部 key（如 custom_1797753587367）直接显示出来（2026-12-30 线上乱码）。
+   */
   const label =
-    r?.stageKey === 'freshPack' && posLabel ? posLabel : meta?.label || String(r?.stageKey || '其他');
+    r?.stageKey === 'freshPack' && posLabel
+      ? posLabel
+      : meta?.label ||
+        (r?.stageKey ? customZoneLabels?.get(String(r.stageKey)) : '') ||
+        String(r?.stageKey || '其他');
   return [
     {
       key: String(r?.stageKey || 'unknown'),

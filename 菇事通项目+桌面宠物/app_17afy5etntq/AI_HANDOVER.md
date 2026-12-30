@@ -1,7 +1,7 @@
 # AI 代码交接文件（AI_HANDOVER）
 
 > 交接给后续接手的 AI / 开发者。每轮迭代末尾追加一节，写清「做了什么、逻辑隐患、建议修复」。
-> 最近更新：2026-12-27（双孢菇「产能数据」模块全量落地（v0.55.0 线，未打版本包）+ 组别识别升级 + 并发/容量测试与云服务器配置建议，详见文末「2026-12-27」节）
+> 最近更新：2026-12-30（手机前后端重新部署 + 自定义分区名称修复 + 微信分享卡片缩略图问题排查结论（未解决/已搁置），详见文末「2026-12-30」节；同日另有 0.3.169 发布记录）
 > 权威副本（含完整「AI 交付清单 / 需求对照表 / 风险建议」）：
 > `E:\工作台源码\优化提示词记录\壹朵蘑菇办公系统项目AI全栈优化交接文档.md`
 
@@ -1158,4 +1158,59 @@ nginx 只监听 `10.8.0.1:80`（Tailscale Funnel），本机 `127.0.0.1:80` 不�
 ### H. 待办
 - 微信小程序未上传：仓库内 `菇事通-小程序项目/assets/logo.png` 已是蓝色「菇事通」logo（320×320，sha256 `711c3b07...`），线上小程序仍是旧的绿色「壹朵蘑菇 ERP」图；本机无微信开发者工具 CLI，需人工在开发者工具里上传发布。
 
+
+---
+
+## 2026-12-30 0.3.169 发布（洗库小数 / 采收提前下班包装 / 工资条分组 / 钉钉部门选择）
+
+### A. 本版内容
+1. 阶段计件-第三阶段：「洗库」产量支持 1 位小数（未分组/独立产量行输入、小组卡片组产量/下班后产量、均分与全月重算统一 `isPhase3OneDecimalPosition` / `toNonNegativeQty1`）。
+2. 鲜菇采收计件：有人提前下班时，下班前包装仍按全员均分，下班后包装只分给未请假且未在包装环节提前下班的人（`calcHarvestGroupWageDetail`、月度汇总、页面徽标/效率同步）。
+3. 工资条：拆分为「计件信息 / 计件金额」分组展示，下发工资条支持单选/多选。
+4. 鹿茸菇计时小时重复显示修复（已由包月计时核算计入时不再叠加无产量计时）。
+5. 智能考勤：钉钉出勤数据支持从部门树选择主部门及子部门后获取；同时移除 `electron/preload.ts` 里重复的 `listDepartments` 键（以 `{ parentId }` 传参）。
+
+### B. 版本、构建与哈希
+- `package.json` 0.3.167 → 0.3.169；`npm run typecheck`、`npx tsc -p tsconfig.electron.json --noEmit` 通过。
+- `npx vite build --outDir dist --emptyOutDir` 通过（`buildAt` `2026-12-30T13:56:35.684Z`，114 文件 / 6.3MB）；`electron-builder` 产出 `release/MushroomTool-V0.3.169.exe`（87,400,603 字节，sha256 `681fe94ade9d505b630a1b7238dbf808f5bcd1110deb79ed429c476da3b208b1`，blockmap 91,531 字节）。
+- 主进程哈希未变（mainHash `4d1500f1031b1df2082401295ff739bec4db9a33a206ce987ffe6b1f2a503e80`）；网页热更新 buildId `0501a931a60a673ceda4569dab8c2b19`，114 文件。
+
+### C. 部署
+- 桌面端：`node scripts/release.mjs cloud` → `app_versions` 新增 id=33 / version_code=3169 / is_published=1（file_hash 与安装包一致）；scp blockmap 到 `/opt/nginx/html/updates/`，`downloads/MushroomTool-V0.3.169.exe` 软链、`downloads/latest.yml` 同步。
+- 网页端：dist 打包上传覆盖 `/opt/nginx/html/mogu`（保留历史残留文件），`version.json` = 0.3.169；`updates/web/latest.json` 与 `downloads/web/latest.json` 重建为 114 文件版本，新资源按 sha256 写入两侧 `web/files/`。
+- 备份点：`/opt/_release_backup/20261230-220036/`（latest.yml、manifest、web latest.json、mogu/version.json、app_versions 最近 5 条）；web 清单另有 `*.bak-20261230-220036`。
+
+### D. 公网验证
+- `mogu/version.json`、`updates+downloads/latest.yml`、`manifest/latest.json`（version + platforms.windows.latest_version）、两侧 `web/latest.json` 均为 0.3.169；web 两侧 buildId 一致、114 文件。
+- 安装包 HEAD 200 / 长度 87,400,603，`downloads` 软链 200，blockmap 200；`/api/health` ok；入口 `assets/js/index-CwbkJq-5.js` 200。
+- ⚠️ 注意：`manifest/latest.json` 顶层旧字段 `exe/size/download_url/updated_at` 仍指 0.3.166（后端 `routes/admin.js` 只合并 `platforms.windows`，属历史遗留，业务方读取 `platforms.windows` 正常）。
+
+
+
+---
+
+## 2026-12-30 手机端部署（后端口径 + 前端修复）+ 微信分享卡片缩略图问题（未解决，已搁置）
+
+### A. 本次手机端部署（已完成）
+- 后端 `mogu-mobile/apps/api` → 云端 `/opt/mogu-api/dist`（NestJS，`systemctl restart mogu-api`）：
+  - 额外加班口径：核算方式=`mixed` 改取「非计件计时录入」（与 `piece` 一致），未设置仍取智能考勤。
+  - 修复自定义分区阶段名乱码：加载 `stage_custom_zones` 最新快照建立 `custom_<时间戳> → 名称` 映射，`metricsOfRecord(r, customZoneLabels)` 兜底翻译；线上实证 `custom_1797753587367` → 牛肝菌打包计件（刘琼玲 2026-12：1050.54 包 / ¥735.38）。
+- 前端 `mogu-mobile/apps/app`（Expo Web → `/opt/nginx/html/app-mobile/`）：
+  - `_layout.tsx` 加 ErrorBoundary；`AuthContext.tsx` 启动/自动登录 try/catch；入口 `entry-2066b114…`。
+  - 注：`apps/h5`（Taro）改动未发布，`/mogu-h5/` 早已下线 404。
+- nginx：`/etc/nginx/sites-available/mogu`、`mogu-ssl` 的 `location ^~ /app-mobile/` 增加 `if ($host = "api.liyuancan.cn") { return 301 https://liyuancan.cn$request_uri; }`，统一手机网页入口到主域（`/api/`、`/mapi/` 不受影响；api 域原有 localStorage 登录态失效需重登一次）。
+- 备份：`/opt/_release_backup/20261230-214730-mobile/`、`…/20261230-215038-sharefix/`、`…/20261230-220146`、`app-mobile-pre-v3/v4/v6/v7/v8-*`、`20261230-221015-mobile-bugfix`、`nginx-20261230-220146/`。
+
+### B. 微信分享卡片缩略图 logo 空白（未解决，已恢复干净状态）
+- 现象：微信内打开 `https://liyuancan.cn/app-mobile/...` → 右上角 `…` → 发送给朋友，卡片缩略图空白；用户回忆走旧 Tailscale Funnel（`cqjxsc.tailf71302.ts.net`）时 logo 正常。
+- 已排除/已验证：
+  - `og:image`（绝对地址、同源、PNG/JPG、512×512、≤32KB、新文件名）均无效；无认证公众号 → 不能接 JS-SDK。
+  - 访问日志：`/app-mobile` 请求来源只有用户/同事手机 IP，**无任何微信/腾讯爬虫回源**（说明该路径微信不读 og:image，卡片信息按客户端本地规则生成）；证书（`*.liyuancan.cn`，SAN 含主域，2027-03-11 到期）、DNS（仅 IPv4）、robots（404）、nginx 无 UA 拦截均正常。
+  - 试过 8 版注入：body 离屏/可见缩放 `transform:scale(0.1)` 的 `<img>` 均未生效；v6 在 `<body>` 前插元素破坏微信页面信息提取导致卡片退化为纯链接；v8 登录页 300×300 真实可见 `<img>`（`BrandCover.tsx`）仍无效且 logo 过大影响观感。
+- 当前线上状态（v7，已回滚干净）：`/opt/nginx/html/app-mobile/` 无任何 body 注入，入口 `entry-2066b114…`；`<head>` 保留 title/description/og 等标准元信息（`og:image` = `https://liyuancan.cn/app-mobile/share-cover.jpg`）；`share-cover.jpg`（512×512 JPEG 31.8KB）与 `share-icon.png` 留在 `apps/app/public/`；`apps/app/scripts/inject-head.mjs` 已删除 body 注入段并写明结论。
+- 本地未提交改动：`mogu-mobile/apps/app/scripts/inject-head.mjs`、`apps/app/public/share-cover.{jpg,png}`、`apps/app/_layout.tsx`、`AuthContext.tsx`、`apps/api` 两个文件（按用户习惯未自动 commit）。
+- 后续解法（二选一，待条件具备再做）：
+  1. **认证公众号 + JS-SDK**（唯一官方可控方式）：公众号后台配「JS 接口安全域名 = liyuancan.cn」「IP 白名单 = 8.160.172.34」，AppID/AppSecret 写 `/opt/mogu-api/.env`（不入库）；后端加免登录限流接口 `GET /mapi/wx/jssdk?url=`（access_token → jsapi_ticket 内存缓存 7000s → sha1 签名）；前端仅微信 UA 加载 `https://res.wx.qq.com/open/js/jweixin-1.6.0.js`，`wx.config` + `updateAppMessageShareData`/`updateTimelineShareData`，`link` 用当前页去 `#` 的完整 URL，`imgUrl` 用 `/app-mobile/share-cover.jpg`。
+  2. 或换产品做法：分享时发「文字 + 链接」或附 `share-cover.jpg` 图片。
+- 经验教训：**不要在 `<body>` 里注入隐藏/缩放元素企图骗过微信抓图**——各版本客户端判定不一致，可能让卡片整体退化；`React Native Web` 的 `<Image>` 输出的是 `background-image` 的 div，不是 `<img>`。
 

@@ -1,5 +1,5 @@
 export default defineAppConfig({
-  pages: ['pages/index/index'],
+  pages: ['pages/index/index', 'pages/records/index'],
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#006BD6',

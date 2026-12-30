@@ -24,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import type { IEmployee } from '@/data/personnel';
 import type { TotalWageRow } from './totalWageCalc';
-import { COLUMN_GROUP_LABELS, formatMoney, type ITotalWageColumnDef } from './wageColumns';
+import { COLUMN_GROUP_LABELS, PAYSLIP_GROUP_LABELS, formatMoney, type ITotalWageColumnDef, type PayslipGroup } from './wageColumns';
 import {
   PAYSLIP_MASTER_URL,
   payslipApi,
@@ -73,6 +73,20 @@ const DEFAULT_COL_IDS = [
 function defaultColsOf(columns: ITotalWageColumnDef[]): string[] {
   const visible = new Set(columns.map(c => c.id as string));
   return DEFAULT_COL_IDS.filter(id => visible.has(id));
+}
+
+/** 工资条展示分组：出勤 / 计件信息 / 计件金额 / 其他工资 */
+function payslipGroupOf(id: string): PayslipGroup {
+  if (id === 'pieceAttendDays' || id === 'overtimeHours' || id === 'totalAttendHours' || id === 'hourlyRate') {
+    return 'attendance';
+  }
+  if (id === 'monthlyPieceQty' || id === 'moveQuantity') {
+    return 'pieceInfo';
+  }
+  if (id === 'pieceWage' || id === 'moveWage') {
+    return 'pieceAmount';
+  }
+  return 'otherWage';
 }
 
 /** 生成每人二维码 dataURL 映射（token → dataURL） */
@@ -285,9 +299,10 @@ export default function PayslipDialog({
   const groupedColumns = useMemo(() => {
     const map = new Map<string, ITotalWageColumnDef[]>();
     for (const c of selectableColumns) {
-      const list = map.get(c.group) || [];
+      const pg = payslipGroupOf(c.id as string);
+      const list = map.get(pg) || [];
       list.push(c);
-      map.set(c.group, list);
+      map.set(pg, list);
     }
     return map;
   }, [selectableColumns]);
@@ -594,7 +609,7 @@ export default function PayslipDialog({
         {Array.from(groupedColumns.entries()).map(([group, cols]) => (
           <div key={group}>
             <div className="text-[11px] font-semibold text-muted-foreground mb-1">
-              {COLUMN_GROUP_LABELS[group as keyof typeof COLUMN_GROUP_LABELS] || group}
+              {PAYSLIP_GROUP_LABELS[group as PayslipGroup] || group}
             </div>
             <div className="flex flex-wrap gap-1">
               {cols.map((col) => {

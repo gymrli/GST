@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../src/context/AuthContext';
@@ -7,6 +7,36 @@ import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
 import { colors } from '../src/lib/theme';
 import { CONTENT_MAX_WIDTH } from '../src/lib/responsive';
 import { registerServiceWorker } from '../src/lib/serviceWorker';
+
+/**
+ * ErrorBoundary：捕获渲染期未处理的异常，避免整棵 React 树崩溃导致白屏。
+ * 首次安装时 AsyncStorage 为空、API 探测失败等场景不会触发此边界，
+ * 但任何组件渲染抛错都会被兜住，展示一个可重试的提示页。
+ */
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null as Error | null };
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('[App ErrorBoundary]', error, info.componentStack);
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <View style={styles.errorWrap}>
+          <Text style={styles.errorTitle}>应用遇到问题</Text>
+          <Text style={styles.errorMsg}>{String(this.state.error.message || this.state.error)}</Text>
+          <Text style={styles.errorHint}>请尝试重新安装应用，或联系管理员</Text>
+        </View>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 /**
  * Web 端全局微调
@@ -43,7 +73,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <RootNavigator />
+        <ErrorBoundary>
+          <RootNavigator />
+        </ErrorBoundary>
       </ThemeProvider>
     </AuthProvider>
   );
@@ -92,5 +124,28 @@ const styles = StyleSheet.create({
     maxWidth: CONTENT_MAX_WIDTH,
     backgroundColor: colors.bg,
     overflow: 'hidden',
+  },
+  errorWrap: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 32,
+    backgroundColor: colors.bg,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.text,
+    marginBottom: 12,
+  },
+  errorMsg: {
+    fontSize: 13,
+    color: colors.danger,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  errorHint: {
+    fontSize: 12,
+    color: colors.muted,
   },
 });

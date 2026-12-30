@@ -61,6 +61,10 @@ export const api = {
   attendance: (token: string, month: string) => request<any>(`/attendance?month=${month}`, { token }),
 
   piecework: (token: string, month: string) => request<any>(`/piecework?month=${month}`, { token }),
+
+  deductions: (token: string, month: string) => request<any>(`/deductions?month=${month}`, { token }),
+
+  overtime: (token: string, month: string) => request<any>(`/overtime?month=${month}`, { token }),
 };
 
 /* ==================================================================
@@ -115,6 +119,12 @@ export const adminApi = {
 
   piecework: (token: string, empId: string, month?: string) =>
     request<any>(`${adminEmpPath(empId)}/piecework${month ? `?month=${month}` : ''}`, { token }),
+
+  deductions: (token: string, empId: string, month?: string) =>
+    request<any>(`${adminEmpPath(empId)}/deductions${month ? `?month=${month}` : ''}`, { token }),
+
+  overtime: (token: string, empId: string, month?: string) =>
+    request<any>(`${adminEmpPath(empId)}/overtime${month ? `?month=${month}` : ''}`, { token }),
 };
 
 /* ---------- 错误码兜底文案（后端 message 优先） ---------- */

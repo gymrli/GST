@@ -132,6 +132,13 @@ export default function Mine({
             <Text className="setting-text">修改登录密码</Text>
             <Text className="chev">›</Text>
           </View>
+          <View
+            className="setting-row"
+            onClick={() => Taro.navigateTo({ url: '/pages/records/index' })}
+          >
+            <Text className="setting-text">绩效与加班明细</Text>
+            <Text className="chev">›</Text>
+          </View>
           <View className="setting-row" onClick={logout}>
             <Text className="setting-text danger">退出登录</Text>
             <Text className="chev">›</Text>

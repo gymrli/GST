@@ -81,6 +81,16 @@ export const COLUMN_GROUP_LABELS: Record<ColumnGroup, string> = {
   wage: '工资核算栏',
 };
 
+/** 工资条展示分组（在 wage 组内细分「计件信息」与「计件金额」） */
+export type PayslipGroup = 'attendance' | 'pieceInfo' | 'pieceAmount' | 'otherWage';
+
+export const PAYSLIP_GROUP_LABELS: Record<PayslipGroup, string> = {
+  attendance: '出勤信息',
+  pieceInfo: '计件信息',
+  pieceAmount: '计件金额',
+  otherWage: '其他工资',
+};
+
 /**
  * 是否按计件口径显示（2026-10-22）：
  * 计件 / 混合 → 显示计件产量与计件工资；计时 / 包月 → 一律显示为空。

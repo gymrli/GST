@@ -46,7 +46,21 @@ const SITE = 'https://liyuancan.cn';
  * （旧的 dist-app-os 已下线移除）。原来的三元写反了默认值，`dist` 会被当成 /app-os。
  */
 const basePath = /app-os/i.test(dir) ? '/app-os' : '/app-mobile';
-const OG_IMAGE = `${SITE}${basePath}/share-icon.png`;
+/**
+ * 2026-12-30 修正（微信卡片 logo 空白）：微信「转发链接默认卡片」的缩略图**不读 og:image**，
+ * 而是取页面 <body> 内第一张尺寸 ≥ 300×300、且未被 display:none / visibility:hidden 的 <img>。
+ * Expo 导出的 HTML 里一个 <img> 都没有 → 微信抓不到图 → 卡片 logo 空白。
+ * 因此这里双管齐下：og:image 换成新文件名 share-cover.png（避开旧缓存），
+ * 并在 <body> 开头注入一张离屏但非隐藏的 512×512 封面图。
+ */
+const SHARE_COVER = `${SITE}${basePath}/share-cover.jpg`;
+const OG_IMAGE = SHARE_COVER;
+/**
+ * 2026-12-30 收尾结论：注入进 <body> 的封面图（离屏 / 视口内可见 / 缩放）多轮验证后
+ * 微信默认转发卡片依然不取图，且可见方案会污染页面视觉 → 全部撤掉，body 保持 Expo 原生导出结果。
+ * 仅保留 <head> 里的 title / description / og 等标准元信息。
+ */
+const SHARE_MARK = '<!--mogu-share-->';
 
 const HEAD = `${MARK}<title>${TITLE}</title>
 <meta name="description" content="${DESC}"/>
@@ -64,7 +78,7 @@ const HEAD = `${MARK}<title>${TITLE}</title>
 <meta property="og:description" content="${DESC}"/>
 <meta property="og:url" content="${SITE}${basePath}/login"/>
 <meta property="og:image" content="${OG_IMAGE}"/>
-<meta property="og:image:type" content="image/png"/>
+<meta property="og:image:type" content="image/jpeg"/>
 <meta property="og:image:width" content="512"/>
 <meta property="og:image:height" content="512"/>
 <meta property="og:image:alt" content="壹朵蘑菇 菇事通"/>
@@ -73,6 +87,8 @@ const HEAD = `${MARK}<title>${TITLE}</title>
 <meta name="twitter:description" content="${DESC}"/>
 <meta name="twitter:image" content="${OG_IMAGE}"/>
 <meta property="qq:image" content="${OG_IMAGE}"/>
+<meta itemprop="image" content="${OG_IMAGE}"/>
+<link rel="image_src" href="${OG_IMAGE}"/>
 <meta name="apple-mobile-web-app-title" content="菇事通"/>
 <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
 <meta name="format-detection" content="telephone=no"/>`;
@@ -92,21 +108,24 @@ let changed = 0;
 
 for (const f of files) {
   let html = readFileSync(f, 'utf8');
+  const before = html;
 
-  if (html.includes(MARK)) continue;
+  if (!html.includes(MARK)) {
+    // 语言标记：中文页面被标成 en 会影响断行与字体回退
+    html = html.replace(/<html\s+lang="[^"]*"/i, '<html lang="zh-CN"');
+    if (!/<html[^>]*lang=/.test(html)) html = html.replace(/<html/i, '<html lang="zh-CN"');
 
-  // 语言标记：中文页面被标成 en 会影响断行与字体回退
-  html = html.replace(/<html\s+lang="[^"]*"/i, '<html lang="zh-CN"');
-  if (!/<html[^>]*lang=/.test(html)) html = html.replace(/<html/i, '<html lang="zh-CN"');
-
-  if (html.includes('<head>')) {
-    html = html.replace('<head>', `<head>${HEAD}`);
-  } else {
-    html = html.replace(/<head[^>]*>/, (m) => `${m}${HEAD}`);
+    if (html.includes('<head>')) {
+      html = html.replace('<head>', `<head>${HEAD}`);
+    } else {
+      html = html.replace(/<head[^>]*>/, (m) => `${m}${HEAD}`);
+    }
   }
 
-  writeFileSync(f, html, 'utf8');
-  changed++;
+  if (html !== before) {
+    writeFileSync(f, html, 'utf8');
+    changed++;
+  }
 }
 
 console.log(`注入完成：${changed}/${files.length} 个 HTML（目录 ${dir}）`);

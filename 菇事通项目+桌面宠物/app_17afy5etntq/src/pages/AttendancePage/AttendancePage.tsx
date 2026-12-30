@@ -1029,6 +1029,12 @@ export default function AttendancePage() {
   const [dingtalkDate, setDingtalkDate] = useState(() => formatDateYmd(new Date()));
   /** 默认钉钉部门跟随当前模块：鹿茸菇 → 生产部-鹿茸菇；双孢菇 → 生产部-双孢菇（避免拉错部门） */
   const [dingtalkDeptName, setDingtalkDeptName] = useState(() => `生产部-${deptLabel.replace('生产部', '')}`);
+  /** 钉钉部门选择器弹窗（2026-12-30 新增：从部门树选主部门+子部门） */
+  const [dingtalkDeptPickerOpen, setDingtalkDeptPickerOpen] = useState(false);
+  /** 钉钉部门树（从 listDepartments 获取） */
+  const [dingtalkDeptTree, setDingtalkDeptTree] = useState<Array<{ id: string; name: string; parentId: string }>>([]);
+  /** 选中的部门 id 列表（主部门 + 子部门） */
+  const [dingtalkSelectedDeptIds, setDingtalkSelectedDeptIds] = useState<string[]>([]);
   /**
    * 打卡时间窗（时/分，2026-12-14 新增）
    * 只在该时间段内有打卡记录才判定为出勤；默认 07:00–08:00，可按班次自行调整。
@@ -2077,7 +2083,7 @@ export default function AttendancePage() {
       return;
     }
     if (!dingtalkDeptName.trim()) {
-      toast.error('请填写钉钉部门名称');
+      toast.error('请选择钉钉部门');
       return;
     }
     // 时间窗校验（HH:MM 可直接按字符串比较，但仍按分钟数判断更直观）
@@ -3057,6 +3063,26 @@ export default function AttendancePage() {
       <div className="flex flex-col gap-3 shrink-0">
 
         <div className="flex flex-wrap items-center gap-3">
+          {/* 姓名搜索（统一放在左侧） */}
+          <div className="relative">
+            <Search className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
+            <input
+              type="text"
+              value={nameSearchInput}
+              onChange={(e) => setNameSearchInput(e.target.value)}
+              placeholder="搜索姓名（可多人，逗号/空格分隔）"
+              className="pl-7 pr-6 h-8 w-[260px] text-xs border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring"
+            />
+            {nameSearchInput && (
+              <button
+                onClick={handleClearNameSearch}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
+              >
+                  ✕
+                </button>
+              )}
+            </div>
+
           {/* 部门多选筛选 */}
           <div className="flex items-center gap-1.5" ref={deptDropdownRef}>
             <Building2 className="size-3.5 text-muted-foreground" />
@@ -3309,25 +3335,6 @@ export default function AttendancePage() {
                   清空
                 </button>
               </div>
-            )}
-          </div>
-
-          <div className="relative">
-            <Search className="absolute left-2 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
-            <input
-              type="text"
-              value={nameSearchInput}
-              onChange={(e) => setNameSearchInput(e.target.value)}
-              placeholder="搜索姓名（可多人，逗号/空格分隔）"
-              className="pl-7 pr-6 h-8 w-[260px] text-xs border rounded-md bg-background focus:outline-none focus:ring-2 focus:ring-ring"
-            />
-            {nameSearchInput && (
-              <button
-                onClick={handleClearNameSearch}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
-              >
-                ✕
-              </button>
             )}
           </div>
 
@@ -3729,6 +3736,32 @@ export default function AttendancePage() {
                     placeholder={`生产部-${deptLabel.replace('生产部', '')}`}
                     title="钉钉部门名称（含下级部门）"
                   />
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setDingtalkDeptPickerOpen(true);
+                      const api = (window as any).electronAPI?.dingtalk;
+                      if (api?.listDepartments) {
+                        api.listDepartments('1').then((res: any) => {
+                          if (res?.success && res?.data) {
+                            setDingtalkDeptTree(
+                              res.data.map((d: any) => ({
+                                id: String(d.id),
+                                name: d.name,
+                                parentId: String(d.parent_id ?? '1'),
+                              })),
+                            );
+                          }
+                        }).catch(() => {});
+                      }
+                    }}
+                    className="gap-1.5 h-8"
+                    title="从部门树中选择（含子部门）"
+                  >
+                    <Building2 className="size-3.5" />
+                    选部门
+                  </Button>
                   <Button
                     size="sm"
                     variant="outline"
@@ -4383,6 +4416,94 @@ export default function AttendancePage() {
         </DialogContent>
       </Dialog>
 
+
+      {/* 钉钉部门选择弹窗（2026-12-30 新增：从部门树选主部门+子部门） */}
+      <Dialog open={dingtalkDeptPickerOpen} onOpenChange={setDingtalkDeptPickerOpen}>
+        <DialogContent className="max-w-[520px] max-h-[70vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base">选择钉钉部门</DialogTitle>
+            <DialogDescription className="text-xs">
+              先选主部门，再勾选需要包含的子部门；确认后自动填入部门名称
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            {dingtalkDeptTree.length === 0 ? (
+              <div className="py-6 text-center text-sm text-muted-foreground">正在加载部门列表…</div>
+            ) : (
+              dingtalkDeptTree.map((dept) => {
+                const isMain = dept.parentId === '1';
+                const isSelected = dingtalkSelectedDeptIds.includes(dept.id);
+                const childDepts = dingtalkDeptTree.filter((d) => d.parentId === dept.id);
+                return (
+                  <div key={dept.id} className="rounded-md border border-border p-2">
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <Checkbox
+                        checked={isSelected}
+                        onCheckedChange={(checked) => {
+                          setDingtalkSelectedDeptIds((prev) =>
+                            checked ? [...prev, dept.id] : prev.filter((id) => id !== dept.id),
+                          );
+                        }}
+                      />
+                      <span className="text-sm font-medium">{dept.name}</span>
+                      {isMain && <span className="text-2xs text-primary bg-primary/10 px-1.5 py-0.5 rounded">主部门</span>}
+                    </label>
+                    {childDepts.length > 0 && (
+                      <div className="ml-6 mt-1 space-y-1 border-l border-border pl-3">
+                        {childDepts.map((child) => {
+                          const childSelected = dingtalkSelectedDeptIds.includes(child.id);
+                          return (
+                            <label key={child.id} className="flex items-center gap-2 cursor-pointer">
+                              <Checkbox
+                                checked={childSelected}
+                                onCheckedChange={(checked) => {
+                                  setDingtalkSelectedDeptIds((prev) =>
+                                    checked ? [...prev, child.id] : prev.filter((id) => id !== child.id),
+                                  );
+                                }}
+                              />
+                              <span className="text-xs text-muted-foreground">{child.name}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDingtalkDeptPickerOpen(false)}
+            >
+              取消
+            </Button>
+            <Button
+              onClick={() => {
+                if (dingtalkSelectedDeptIds.length === 0) {
+                  toast.error('请至少选择一个部门');
+                  return;
+                }
+                const mainDept = dingtalkDeptTree.find((d) => dingtalkSelectedDeptIds.includes(d.id) && d.parentId === '1');
+                if (mainDept) {
+                  setDingtalkDeptName(mainDept.name);
+                  setDingtalkDeptPickerOpen(false);
+                } else {
+                  const first = dingtalkDeptTree.find((d) => dingtalkSelectedDeptIds.includes(d.id));
+                  if (first) {
+                    setDingtalkDeptName(first.name);
+                    setDingtalkDeptPickerOpen(false);
+                  }
+                }
+              }}
+            >
+              确认选择
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* 人员信息编辑弹窗 */}
       <EmployeeEditDialog

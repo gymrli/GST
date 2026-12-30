@@ -2019,6 +2019,22 @@ export function isPhase3SharedPosition(p?: IPositionPrice): boolean {
 }
 
 /**
+ * 第三阶段「产量按 1 位小数录入/核算」的岗位（2026-12-30 用户需求：喷水）
+ *
+ * 第三阶段其余岗位统一为整数口径（整袋），只有喷水允许 1 位小数；
+ * 输入、均分、月度重算、行内人工产量都必须走同一判定，避免某处仍按整数截断。
+ */
+export function isPhase3OneDecimalPosition(name: string | undefined | null): boolean {
+  return (name ?? '').trim().includes('喷水');
+}
+
+/** 转非负、保留 1 位小数（NaN / 负数 → 0；供喷水这类 0.1 精度岗位使用） */
+export function toNonNegativeQty1(v: number): number {
+  if (!Number.isFinite(v) || v <= 0) return 0;
+  return Math.round(v * 10) / 10;
+}
+
+/**
  * 前段单行工资（2026-10-25 第三阶段共享口径修复 —— 统一入口）
  *
  * 第三阶段的「共享」有两种：
@@ -2971,7 +2987,14 @@ export function calcHarvestGroupWageDetail(
   const packPieces = Math.max(0, Math.floor(rows[0].freshPackPieces || 0));
   /** 鲜菇包装·批次二（下班后）件数（2026-11-05）：老数据无此字段 → 0 */
   const packPieces2 = Math.max(0, Math.floor(rows[0].freshPackSecondaryPieces || 0));
-  const packAffectRows = rows.filter(r => r.freshPackAffectsWage !== false);
+  /**
+   * 2026-12-30：鲜菇包装批二（下班后）的参与人数 M 必须同时满足
+   * 「未请假（未提前下班）」且「未在包装环节提前下班」——
+   * 旧口径只过滤 freshPackAffectsWage，导致在「采收记录」勾了提前下班的人
+   * 仍参与下班后件数分摊、拿走一份包装工资（用户例子：ABC 中 C 提前下班，
+   * 下班后包装应只分给 AB 两人）。
+   */
+  const packAffectRows = rows.filter(r => !r.isOnLeave && r.freshPackAffectsWage !== false);
   const M = Math.max(1, packAffectRows.length);
 
   const priceList = ctx.prices || [];
@@ -3020,10 +3043,10 @@ export function calcHarvestGroupWageDetail(
         /**
          * 鲜菇包装（2026-11-05 批次化，与鲜菇采收/切根分选同构）：
          *  - 批次一 freshPackPieces          = 下班前件数 → 全员（N）均分，提前下班的人照拿
-         *  - 批次二 freshPackSecondaryPieces = 下班后件数 → 只分给未在包装环节提前下班的人（M）
+         *  - 批次二 freshPackSecondaryPieces = 下班后件数 → 只分给未提前下班的人（M：未请假且未在包装环节提前下班）
          *  老数据：批二不存在（=0）、无人标记提前下班 → 件数 ÷ N，与升级前完全一致（零迁移）。
          */
-        const included = r.freshPackAffectsWage !== false;
+        const included = !r.isOnLeave && r.freshPackAffectsWage !== false;
         const qty = packPieces / N + (included ? packPieces2 / M : 0);
         d[pos] = {
           yield: packPieces + packPieces2,

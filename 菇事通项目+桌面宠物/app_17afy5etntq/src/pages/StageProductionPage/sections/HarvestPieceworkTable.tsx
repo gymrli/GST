@@ -905,7 +905,7 @@ export default function HarvestPieceworkTable({
       output += pieces;
       // 逐人累加：出勤总小时 = 8 + 加班（受「鲜菇包装」岗位开始/结束时间约束）
       for (const r of rows) {
-        if (r.freshPackAffectsWage === false) continue;
+        if (r.isOnLeave || r.freshPackAffectsWage === false) continue;
         const h = personPositionHoursOf(r.name, g, HARVEST_PACK_POSITION);
         if (h > 0) labor += 1;
         hours += h;
@@ -2203,7 +2203,8 @@ export default function HarvestPieceworkTable({
           // 鲜菇包装（件）：批次化（2026-11-05）——批一（下班前）全员均分，批二（下班后）仅未提前下班的人
           const packPieces = Math.max(0, Math.floor(firstRow?.freshPackPieces || 0));
           const packPieces2 = Math.max(0, Math.floor(firstRow?.freshPackSecondaryPieces || 0));
-          const packAffectCount = groupRows.filter(r => r.freshPackAffectsWage !== false).length;
+          // 2026-12-30：批二人数 = 未请假（未提前下班）且未在包装环节提前下班的人（与 calcHarvestGroupWageDetail 同口径）
+          const packAffectCount = groupRows.filter(r => !r.isOnLeave && r.freshPackAffectsWage !== false).length;
           /** 批一人均 = 批一件数 ÷ 组内总人数（提前下班的人照拿） */
           const packPerCapita = groupSize > 0 ? packPieces / groupSize : 0;
           /** 批二人均 = 批二件数 ÷ 未提前下班人数 */
@@ -2276,7 +2277,7 @@ export default function HarvestPieceworkTable({
             ? buildGroupPositionEfficiency(
                 HARVEST_PACK_POSITION,
                 packPieces + packPieces2,
-                (r) => r.freshPackAffectsWage === false,
+                (r) => r.isOnLeave || r.freshPackAffectsWage === false,
               )
             : null;
           const groupExtraEfficiencies = extraPositions.map((pos) => {
