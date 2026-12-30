@@ -1,0 +1,264 @@
+/* ==================================================================
+ * 管理端（人员查询）样式
+ * 视觉与员工端保持一致：主色 #006BD6、白底圆角卡片、灰字辅助信息
+ * ================================================================== */
+
+.admin-page {
+  min-height: 100vh;
+  background: #f4f6fa;
+}
+
+/* ---------- 头部 ---------- */
+.admin-head {
+  display: flex;
+  align-items: center;
+  padding: 26px 18px 12px;
+}
+
+.admin-title {
+  display: block;
+  font-size: 19px;
+  font-weight: 800;
+  color: #111827;
+}
+
+.admin-sub {
+  display: block;
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.admin-logout {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 999px;
+  padding: 6px 14px;
+  flex-shrink: 0;
+}
+
+.admin-logout Text {
+  font-size: 12px;
+  font-weight: 600;
+  color: #dc2626;
+}
+
+/* ---------- 搜索 ---------- */
+.admin-search-wrap {
+  padding: 0 16px 6px;
+}
+
+.admin-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 0 12px;
+  height: 42px;
+}
+
+.admin-search-icon {
+  font-size: 12px;
+  color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.admin-search-input {
+  flex: 1;
+  font-size: 13.5px;
+  color: #111827;
+}
+
+.admin-search-clear {
+  font-size: 12px;
+  color: #9ca3af;
+  padding: 4px;
+}
+
+.admin-match {
+  display: block;
+  font-size: 10.5px;
+  color: #9ca3af;
+  margin: 7px 0 0 4px;
+}
+
+/* ---------- 列表 ---------- */
+.admin-list {
+  padding: 4px 16px 28px;
+}
+
+.admin-row {
+  background: #fff;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-top: 9px;
+  border: 1px solid #e5e7eb;
+}
+
+.admin-row-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-row-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.admin-row-pos {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #006bd6;
+  background: #e6f1fc;
+  border-radius: 9px;
+  padding: 2px 7px;
+}
+
+.admin-row-chev {
+  margin-left: auto;
+  font-size: 16px;
+  color: #9ca3af;
+  line-height: 1;
+}
+
+.admin-row-sub {
+  display: block;
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 5px;
+}
+
+/* ---------- 状态 ---------- */
+.admin-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 70px 0;
+}
+
+.admin-center Text {
+  font-size: 12.5px;
+  color: #6b7280;
+}
+
+.admin-err {
+  color: #dc2626 !important;
+  text-align: center;
+}
+
+.admin-retry {
+  color: #006bd6 !important;
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.admin-empty-t {
+  font-size: 13px !important;
+  font-weight: 700;
+  color: #111827 !important;
+}
+
+.admin-empty-s {
+  margin-top: 6px;
+  font-size: 11px !important;
+  color: #9ca3af !important;
+}
+
+/* ---------- 二级：员工详情 ---------- */
+.admin-detail {
+  min-height: 100vh;
+  background: #f4f6fa;
+}
+
+/*
+ * 复用的员工端组件自带 .page（高度按「有底部 tabbar」计算）。
+ * 管理端没有 tabbar，这里改成自适应高度，让整页自然滚动。
+ */
+.admin-detail .page {
+  height: auto !important;
+  min-height: 0 !important;
+}
+
+.ad-head {
+  background: #006bd6;
+  padding: 24px 18px 20px;
+  border-bottom-left-radius: 22px;
+  border-bottom-right-radius: 22px;
+}
+
+.ad-back {
+  display: inline-block;
+  padding: 2px 0 6px;
+}
+
+.ad-back Text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.ad-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.ad-name {
+  font-size: 17.5px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.ad-pos {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 9px;
+  padding: 2px 8px;
+}
+
+.ad-dept {
+  display: block;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.82);
+  margin-top: 5px;
+}
+
+.ad-seg {
+  display: flex;
+  background: #fff;
+  margin: 0 16px;
+  border-radius: 12px;
+  padding: 4px;
+  border: 1px solid #e5e7eb;
+  position: relative;
+  top: -12px;
+}
+
+.ad-seg-item {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  border-radius: 9px;
+}
+
+.ad-seg-item Text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.ad-seg-item.on {
+  background: #006bd6;
+}
+
+.ad-seg-item.on Text {
+  color: #fff;
+  font-weight: 700;
+}

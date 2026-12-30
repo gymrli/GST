@@ -1112,3 +1112,50 @@ nginx 只监听 `10.8.0.1:80`（Tailscale Funnel），本机 `127.0.0.1:80` 不�
 
 - `npm run typecheck` 通过；`npx eslint src/pages/TotalWagePage/ResignedHandlingDialog.tsx src/pages/TotalWagePage/TotalWagePage.tsx` 0 error 0 warning。
 - 未做真机点击走查（需在页面选中月份后点「离职人员处理」验证：删除→出现在 ② 区→勾选恢复→回到总表）。
+
+---
+
+## 2026-12-29 0.3.167 发布（含手机端阶段名修复 + 分享卡片域名修复）
+
+### A. 本版内容
+1. 鹿茸菇总工资核算「离职人员处理」弹窗（离职删除 + 按月份分组单选/多选恢复，详见上一节）。
+2. 双孢菇生产部「产能数据」模块（六页签）+ 组别识别规则升级（详见 2026-12-27 节）。
+3. 手机接口 `mogu-api`：自定义分区阶段名回退修掉。
+
+### B. 手机接口修复（无 TS 源码，直接打云端 dist）
+- 根因：`/opt/mogu-api/dist/data/business-data.service.js` 的 `metricsOfRecord()` 用 `STAGE_META[stageKey]?.label || stageKey`，自定义分区 `custom_<时间戳>` 查不到就显示成内部 key。
+- 改法：新增 `loadStageLabels()` 读 `client_data` 的 `stage_custom_zones`（自定义分区名）+ `stage_piecework_tab_names`（分区改名表），挂在 `doRefresh()` 上随快照刷新；新增模块级 `STAGE_LABEL_MAP` + `stageLabelOverride()`；label 优先级改为「分区改名表 > 自定义分区名 > 内置 STAGE_META > key」。
+- 备份：`/opt/mogu-api/dist/data/business-data.service.js.bak-20261229-190855`；重启 `mogu-api` 后 `/api/health` 200、快照预热 868ms。
+- 实测（只读）：`custom_1797753587367` → 牛肝菌打包计件（包，650 件/1050.54 包口径按记录），残留未翻译 key = 0。
+- ⚠️ 该补丁只在云端 dist，云端没有 `@mogu/api` 的 TS 源码，**重装/重构建 mogu-api 会丢失，需重新应用**。
+
+### C. app-mobile 分享卡片域名修复
+- `/opt/nginx/html/app-mobile/*.html`（18 个文件，共 108 处）里 `og:image` / `og:url` / `twitter:image` / `qq:image` / `<link rel=icon>` 全指向已失效的 `cqjxsc.tailf71302.ts.net`。
+- 已 `sed` 全量替换为 `liyuancan.cn`（`share-icon.png` 公网 200），备份 `/root/bak-og-20261229-194200/`。
+- 校验：`/app-mobile/login` 返回的 `og:image` = `https://liyuancan.cn/app-mobile/share-icon.png`，旧域名残留 0。
+
+### D. 版本与打包
+- `package.json` 0.3.166 → 0.3.167；`npm run typecheck` 通过；`npx vite build --outDir dist --emptyOutDir` 通过（`dist/version.json` buildAt `2026-12-29T11:47:16.741Z`，114 个文件 / 6.3MB）；`npx tsc -p tsconfig.electron.json` 通过；`npx electron-builder` 产出 `release/MushroomTool-V0.3.167.exe`。
+- 安装包 87,828,980 字节，sha256 `c266686796a6b346f3c0205d60c73dd737b5c4ba5e5759eb98ea7baced773e67`，blockmap 92,092 字节。
+- 主进程未改动，mainHash 与 0.3.166 相同（`4d1500f1031b1df2082401295ff739bec4db9a33a206ce987ffe6b1f2a503e80`）；网页热更新 buildId `593d8860b762b36224c1ce0f46383138`，114 个文件。
+- ⚠️ electron-builder 在交互式终端里跑会因子进程被中断（`Break signaled`）失败，须用 `Start-Process` 脱离终端执行。
+
+### E. 部署
+- 桌面端：`node scripts/release.mjs cloud`（走 `POST /api/admin/publish`，nginx `/api/` 已放宽 300m）→ `client_service.app_versions` 新增 id=32 / version_code=3167 / is_published=1；`/opt/nginx/html/updates/latest.yml`、`manifest/latest.json` 自动更新为 0.3.167；另 scp blockmap、建 `downloads/MushroomTool-V0.3.167.exe` 软链、同步 `downloads/latest.yml`。
+- 网页端：`dist` 打包 tar → 覆盖 `/opt/nginx/html/mogu`（保留历史残留文件不删），`version.json` = 0.3.167；`updates/web/latest.json` 与 `downloads/web/latest.json` 均重建为 114 文件版本，按 sha256 命名的新资源已写入两处 `web/files/`。
+- `/opt/app-server`、`/opt/mogu-api` 代码本次未覆盖（mogu-api 只打了 B 节补丁）。
+
+### F. 备份 / 回滚
+- 备份点 `/opt/_release_backup/20261229-200201/`（updates+downloads latest.yml、manifest latest.json、updates+downloads web latest.json、app_versions 最近 5 条）。
+- 网页 hot-update 清单另有 `*.bak-20261229`。
+- 回滚：拷回上述清单；删 `updates/MushroomTool-V0.3.167.exe*` 与 `downloads/MushroomTool-V0.3.167.exe` 软链；`DELETE FROM client_service.app_versions WHERE version_code=3167;`。
+
+### G. 公网验证（服务器侧 curl，19/19 通过）
+- `mogu/version.json`、`updates+downloads/latest.yml`、`manifest/latest.json`、`updates+downloads/web/latest.json` 全为 0.3.167；两侧 web buildId 一致、文件数 114。
+- exe HEAD 200 / 长度 87,828,980 / Range 206；blockmap 200；`downloads` 软链 200；云端 exe sha256 与本地、与 `app_versions.file_hash` 三方一致。
+- `/api/health` ok、`/mapi/health` 200、`/app-mobile/index.html` 200、`share-icon.png` 200、`/mogu/index.html` 入口 JS `index-Cx6vjWlE.js` 200。
+
+### H. 待办
+- 微信小程序未上传：仓库内 `菇事通-小程序项目/assets/logo.png` 已是蓝色「菇事通」logo（320×320，sha256 `711c3b07...`），线上小程序仍是旧的绿色「壹朵蘑菇 ERP」图；本机无微信开发者工具 CLI，需人工在开发者工具里上传发布。
+
+

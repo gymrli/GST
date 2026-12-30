@@ -4,9 +4,18 @@ venv/
 __pycache__/
 *.pyc
 
+# 环境变量（禁止入库真实密钥，只允许 .env.example 作为模板）
+.env
+.env.*
+!.env.example
+
 # 构建与安装包产物
 dist/
 dist_old*/
+dist.bak*/
+dist-old*/
+.expo/
+.swc/
 release/
 build/
 electron-dist/

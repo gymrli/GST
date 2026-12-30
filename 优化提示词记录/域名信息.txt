@@ -1,0 +1,3 @@
+地址：liyuancan.cn
+DNS1：dns23.hichina.com
+DNS2：dns24.hichina.com

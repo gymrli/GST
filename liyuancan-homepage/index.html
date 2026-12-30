@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>服务入口</title>
+<meta name="theme-color" content="#FAFAF8">
+<!--
+  站点定位：纯服务入口，不承载任何品牌 / 企业 / 业务宣传内容。
+  原因：本站以个人主体备案，页面内容需与备案信息一致，避免出现品牌宣传被驳回。
+  部署：仅需 index.html + assets/miniprogram-qr.png（不要带上 assets/logo.png）。
+  注：小程序码原图为 PNG（430×430），2026-12-11 更换为新版（中心为新 logo）。
+-->
+<style>
+  :root{
+    --bg:#FAFAF8;
+    --ink:#2B2B2B;
+    --ink-soft:#6E6E6E;
+    --line:#E5E5E1;
+    --card:#FFFFFF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    min-height:100vh;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;
+    flex-direction:column;
+  }
+
+  .page{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:56px 24px 24px;
+  }
+
+  .card{
+    width:100%;
+    max-width:320px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:32px 24px 28px;
+    text-align:center;
+    box-shadow:0 12px 40px -28px rgba(0,0,0,.28);
+    animation:rise .6s ease both;
+  }
+
+  h1{
+    font-size:15px;
+    font-weight:500;
+    letter-spacing:.14em;
+    color:var(--ink-soft);
+    margin-bottom:24px;
+  }
+
+  .qr-box{
+    width:168px;height:168px;
+    margin:0 auto 20px;
+    border-radius:10px;
+    background:#FBFAF7;
+    display:flex;align-items:center;justify-content:center;
+    overflow:hidden;
+  }
+  .qr-box img{width:100%;height:100%;object-fit:contain;display:block}
+  .qr-placeholder{
+    width:100%;height:100%;
+    border:1px dashed var(--line);
+    border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    color:#B4B4AE;
+    font-size:13px;
+    letter-spacing:.16em;
+  }
+  /* 必须显式声明：class 选择器会盖掉浏览器默认的 [hidden]{display:none}，
+     否则二维码加载成功时占位框仍同步显示，把二维码挤窄 */
+  .qr-placeholder[hidden]{display:none}
+
+  .hint{
+    font-size:13px;
+    color:var(--ink-soft);
+    letter-spacing:.08em;
+    line-height:1.8;
+  }
+
+  .foot{
+    padding:24px 24px 32px;
+    text-align:center;
+    font-size:12px;
+    color:#9C9C96;
+    letter-spacing:.06em;
+    line-height:2;
+  }
+  .foot a{color:inherit;text-decoration:none;border-bottom:1px solid transparent;transition:border-color .2s}
+  .foot a:hover{border-bottom-color:#9C9C96}
+
+  @keyframes rise{
+    from{opacity:0;transform:translateY(10px)}
+    to{opacity:1;transform:none}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .card{animation:none}
+  }
+  @media (max-width:400px){
+    .page{padding:40px 18px 16px}
+    .card{max-width:none}
+  }
+</style>
+</head>
+<body>
+
+<main class="page">
+  <div class="card">
+    <h1>服务入口</h1>
+    <div class="qr-box">
+      <img src="./assets/miniprogram-qr.png" alt="小程序码" width="430" height="430"
+           onerror="this.remove();document.getElementById('qr-ph').hidden=false">
+      <div id="qr-ph" class="qr-placeholder" hidden>小程序码</div>
+    </div>
+    <p class="hint">请使用微信扫码访问</p>
+  </div>
+</main>
+
+<footer class="foot">
+  <p>© 2026 李远灿</p>
+  <!--
+    网站备案号待下号后填入（预计 渝ICP备2026031880号-2，纯数字后缀）。
+    注意：「渝ICP备2026031880号-1X」是小程序备案号（后缀 X = 小程序），
+    不能放在网站页脚充当网站备案号。
+    下号后在上一行下面新增：
+    <p><a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">渝ICP备2026031880号-2</a></p>
+  -->
+</footer>
+
+</body>
+</html>

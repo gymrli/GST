@@ -1,0 +1,110 @@
+{
+  "backupAt": "2026-11-24T14:25:50.445Z",
+  "reason": "测试残留账号，清理前备份",
+  "mobile_users": [
+    {
+      "id": 1,
+      "employeeId": "emp944961",
+      "department": "鹿茸菇生产部：四阶段",
+      "name": "黎瑞忠",
+      "idCard": "512328********2391",
+      "phone": "173****2939",
+      "passwordHash": "$2b$10$REDACTED_REDACTED_REDACTED_REDACTED_REDACTED_R",
+      "status": "active",
+      "lastLoginAt": "2026-11-24T13:01:46.000Z",
+      "createdAt": "2026-11-24T12:20:18.000Z",
+      "updatedAt": "2026-11-24T21:01:46.000Z"
+    },
+    {
+      "id": 2,
+      "employeeId": "emp944965",
+      "department": "鹿茸菇生产部：四阶段",
+      "name": "向国权",
+      "idCard": "513525********5179",
+      "phone": "177****9033",
+      "passwordHash": "$2b$10$REDACTED_REDACTED_REDACTED_REDACTED_REDACTED_R",
+      "status": "active",
+      "lastLoginAt": "2026-11-24T13:35:39.000Z",
+      "createdAt": "2026-11-24T13:35:01.000Z",
+      "updatedAt": "2026-11-24T21:35:39.000Z"
+    },
+    {
+      "id": 6,
+      "employeeId": "emp944918",
+      "department": "鹿茸菇生产部：一阶段",
+      "name": "汪海华",
+      "idCard": "500239********3911",
+      "phone": "176****3883",
+      "passwordHash": "$2b$10$REDACTED_REDACTED_REDACTED_REDACTED_REDACTED_R",
+      "status": "active",
+      "lastLoginAt": "2026-11-24T13:54:36.000Z",
+      "createdAt": "2026-11-24T13:54:36.000Z",
+      "updatedAt": "2026-11-24T13:54:36.000Z"
+    }
+  ],
+  "mobile_devices": [
+    {
+      "id": 1,
+      "deviceId": "test-device-001",
+      "userId": 1,
+      "platform": "h5",
+      "deviceModel": "test",
+      "lastLoginAt": "2026-11-24T13:01:46.000Z",
+      "createdAt": "2026-11-24T12:20:18.000Z"
+    },
+    {
+      "id": 2,
+      "deviceId": "smoke-1795527296900",
+      "userId": 2,
+      "platform": null,
+      "deviceModel": null,
+      "lastLoginAt": "2026-11-24T13:35:01.000Z",
+      "createdAt": "2026-11-24T13:35:01.000Z"
+    },
+    {
+      "id": 3,
+      "deviceId": "other-1795527301197",
+      "userId": 2,
+      "platform": null,
+      "deviceModel": null,
+      "lastLoginAt": "2026-11-24T13:35:01.000Z",
+      "createdAt": "2026-11-24T13:35:01.000Z"
+    },
+    {
+      "id": 4,
+      "deviceId": "raw-1795527310640",
+      "userId": 2,
+      "platform": null,
+      "deviceModel": null,
+      "lastLoginAt": "2026-11-24T13:35:11.000Z",
+      "createdAt": "2026-11-24T13:35:11.000Z"
+    },
+    {
+      "id": 5,
+      "deviceId": "v-1795527333507",
+      "userId": 2,
+      "platform": null,
+      "deviceModel": null,
+      "lastLoginAt": "2026-11-24T13:35:34.000Z",
+      "createdAt": "2026-11-24T13:35:34.000Z"
+    },
+    {
+      "id": 6,
+      "deviceId": "v2-1795527338879",
+      "userId": 2,
+      "platform": null,
+      "deviceModel": null,
+      "lastLoginAt": "2026-11-24T13:35:39.000Z",
+      "createdAt": "2026-11-24T13:35:39.000Z"
+    },
+    {
+      "id": 7,
+      "deviceId": "iso-1795528471923",
+      "userId": 6,
+      "platform": null,
+      "deviceModel": null,
+      "lastLoginAt": "2026-11-24T13:54:36.000Z",
+      "createdAt": "2026-11-24T13:54:36.000Z"
+    }
+  ]
+}

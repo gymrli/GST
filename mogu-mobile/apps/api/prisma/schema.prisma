@@ -1,0 +1,333 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model app_versions {
+  id                   Int       @id @default(autoincrement())
+  version_code         Int
+  version_name         String    @db.VarChar(32)
+  platform             String    @db.VarChar(16)
+  download_url         String    @db.VarChar(512)
+  file_size            BigInt
+  file_hash            String    @db.VarChar(64)
+  changelog            String?   @db.Text
+  min_required_version Int?      @default(0)
+  is_force_update      Int?      @default(0) @db.TinyInt
+  is_published         Int?      @default(0) @db.TinyInt
+  created_at           DateTime? @default(now()) @db.Timestamp(0)
+  published_at         DateTime? @db.Timestamp(0)
+
+  @@index([platform, version_code], map: "idx_platform_version")
+  @@index([is_published, platform], map: "idx_published")
+}
+
+model client_data {
+  id          BigInt    @id @default(autoincrement())
+  client_id   String    @db.VarChar(128)
+  user_id     String?   @db.VarChar(128)
+  username    String?   @db.VarChar(128)
+  client_ip   String?   @db.VarChar(64)
+  upload_time String    @db.VarChar(50)
+  data_type   String    @db.VarChar(128)
+  payload     String    @db.LongText
+  data_hash   String?   @db.Char(64)
+  received_at DateTime? @default(now()) @db.DateTime(0)
+  processed   Int?      @default(0) @db.TinyInt
+
+  @@index([client_id], map: "idx_cd_client")
+  @@index([data_hash], map: "idx_cd_hash")
+  @@index([upload_time], map: "idx_cd_time")
+  @@index([data_type], map: "idx_cd_type")
+  @@index([user_id], map: "idx_cd_user")
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model client_data_att_backup_20260913 {
+  id          BigInt  @default(0)
+  client_id   String  @db.VarChar(128)
+  user_id     String? @db.VarChar(128)
+  username    String? @db.VarChar(128)
+  upload_time String  @db.VarChar(50)
+  data_type   String  @db.VarChar(128)
+  payload     String  @db.LongText
+  data_hash   String? @db.Char(64)
+
+  @@ignore
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model client_data_backup_20260913 {
+  id          BigInt  @default(0)
+  client_id   String  @db.VarChar(128)
+  user_id     String? @db.VarChar(128)
+  username    String? @db.VarChar(128)
+  upload_time String  @db.VarChar(50)
+  data_type   String  @db.VarChar(128)
+  payload     String  @db.LongText
+  data_hash   String? @db.Char(64)
+
+  @@ignore
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model client_devices {
+  id             Int       @id @default(autoincrement())
+  device_id      String    @unique(map: "device_id") @db.VarChar(64)
+  device_name    String?   @db.VarChar(128)
+  app_version    String?   @db.VarChar(32)
+  platform       String?   @db.VarChar(16)
+  last_active_at DateTime? @default(now()) @db.Timestamp(0)
+  created_at     DateTime? @default(now()) @db.Timestamp(0)
+
+  @@index([device_id], map: "idx_device")
+}
+
+model compute_tasks {
+  id            String    @id @db.VarChar(32)
+  task_type     String    @db.VarChar(50)
+  status        String    @default("pending") @db.VarChar(20)
+  input_data    Json?
+  result_data   Json?
+  input_file    String?   @db.VarChar(255)
+  result_file   String?   @db.VarChar(255)
+  error_message String?   @db.Text
+  progress      Int?      @default(0)
+  device_id     String?   @db.VarChar(100)
+  created_at    DateTime? @default(now()) @db.DateTime(0)
+  started_at    DateTime? @db.DateTime(0)
+  completed_at  DateTime? @db.DateTime(0)
+
+  @@index([created_at], map: "idx_created")
+  @@index([device_id], map: "idx_device")
+  @@index([status], map: "idx_status")
+}
+
+model custom_roles {
+  id          Int       @id @default(autoincrement())
+  role_key    String    @unique(map: "role_key") @db.VarChar(50)
+  name        String    @db.VarChar(100)
+  description String?   @default("") @db.VarChar(255)
+  permissions Json?
+  is_system   Boolean   @default(false)
+  created_by  Int?
+  created_at  DateTime? @default(now()) @db.DateTime(0)
+  updated_at  DateTime? @default(now()) @db.DateTime(0)
+}
+
+model edit_module_record {
+  id            BigInt    @id @default(autoincrement())
+  client_id     String    @db.VarChar(128)
+  module_name   String    @db.VarChar(128)
+  record_id     String?   @db.VarChar(128)
+  action        String    @db.VarChar(32)
+  field_changes String?   @db.LongText
+  operator      String?   @db.VarChar(128)
+  edit_time     String    @db.VarChar(50)
+  received_at   DateTime? @default(now()) @db.DateTime(0)
+  client_ip     String?   @db.VarChar(64)
+
+  @@index([client_id], map: "idx_em_client")
+  @@index([module_name], map: "idx_em_module")
+  @@index([edit_time], map: "idx_em_time")
+}
+
+model feedback_messages {
+  id             Int       @id @default(autoincrement())
+  user_id        Int?
+  user_name      String?   @default("") @db.VarChar(100)
+  source         String    @default("web") @db.VarChar(16)
+  category       String    @default("suggestion") @db.VarChar(32)
+  content        String    @db.Text
+  contact        String?   @default("") @db.VarChar(100)
+  client_id      String?   @default("") @db.VarChar(64)
+  app_version    String?   @default("") @db.VarChar(32)
+  page_url       String?   @default("") @db.VarChar(255)
+  status         String    @default("new") @db.VarChar(16)
+  admin_reply    String?   @db.Text
+  admin_reply_by String?   @default("") @db.VarChar(50)
+  replied_at     DateTime? @db.DateTime(0)
+  created_at     DateTime  @default(now()) @db.DateTime(0)
+
+  @@index([created_at], map: "idx_created")
+  @@index([status], map: "idx_status")
+  @@index([user_id], map: "idx_user")
+}
+
+model function_areas {
+  id               Int       @id @default(autoincrement())
+  area_key         String    @db.VarChar(100)
+  name             String    @db.VarChar(100)
+  client_type      String    @default("web") @db.VarChar(20)
+  module           String?   @default("") @db.VarChar(100)
+  app_version      String?   @default("") @db.VarChar(30)
+  source           String    @default("builtin") @db.VarChar(20)
+  enabled          Boolean   @default(true)
+  last_reported_at DateTime? @db.DateTime(0)
+  created_at       DateTime? @default(now()) @db.DateTime(0)
+  updated_at       DateTime? @default(now()) @db.DateTime(0)
+
+  @@unique([area_key, client_type], map: "uk_area_client")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model MobileDevice {
+  id          Int       @id @default(autoincrement())
+  deviceId    String    @unique(map: "uk_device") @map("device_id") @db.VarChar(128)
+  userId      Int       @map("user_id")
+  platform    String?   @db.VarChar(32)
+  deviceModel String?   @map("model") @db.VarChar(64)
+  lastLoginAt DateTime? @map("last_login_at") @db.DateTime(0)
+  createdAt   DateTime? @map("created_at") @default(now()) @db.DateTime(0)
+
+  user MobileUser @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId], map: "idx_user")
+  @@map("mobile_devices")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model MobileUser {
+  id           Int       @id @default(autoincrement())
+  employeeId   String    @map("employee_id") @db.VarChar(64)
+  department   String    @db.VarChar(64)
+  name         String    @db.VarChar(64)
+  idCard       String    @unique(map: "uk_idcard") @map("id_card") @db.VarChar(32)
+  phone        String?   @db.VarChar(32)
+  passwordHash String    @map("password_hash") @db.VarChar(255)
+  status       String    @default("active") @db.VarChar(16)
+  lastLoginAt  DateTime? @map("last_login_at") @db.DateTime(0)
+  createdAt    DateTime? @map("created_at") @default(now()) @db.DateTime(0)
+  updatedAt    DateTime? @map("updated_at") @default(now()) @db.DateTime(0)
+
+  devices MobileDevice[]
+
+  @@index([department], map: "idx_dept")
+  @@index([employeeId], map: "idx_emp")
+  @@map("mobile_users")
+}
+
+model panel_catalog {
+  id          Int       @id @default(autoincrement())
+  client_type String    @db.VarChar(16)
+  group_key   String    @db.VarChar(50)
+  group_label String    @db.VarChar(50)
+  group_icon  String    @default("") @db.VarChar(50)
+  group_sort  Int       @default(0)
+  item_key    String    @db.VarChar(50)
+  item_label  String    @db.VarChar(50)
+  item_route  String    @default("") @db.VarChar(80)
+  item_sort   Int       @default(0)
+  enabled     Boolean   @default(true)
+  created_at  DateTime? @default(now()) @db.DateTime(0)
+  updated_at  DateTime? @default(now()) @db.DateTime(0)
+
+  @@unique([client_type, group_key, item_key], map: "uk_client_group_item")
+}
+
+model panel_catalog_meta {
+  client      String    @id @db.VarChar(16)
+  initialized Boolean   @default(false)
+  version     String?   @db.VarChar(40)
+  updated_at  DateTime? @default(now()) @db.Timestamp(0)
+}
+
+model person_registrations {
+  id           Int                         @id @default(autoincrement())
+  name         String                      @db.VarChar(32)
+  phone        String                      @db.VarChar(20)
+  id_card      String?                     @default("") @db.VarChar(32)
+  age          Int?
+  address      String?                     @default("") @db.VarChar(255)
+  source       String?                     @default("qr") @db.VarChar(32)
+  status       person_registrations_status @default(pending)
+  client_ip    String?                     @default("") @db.VarChar(64)
+  created_at   DateTime                    @default(now()) @db.DateTime(0)
+  processed_at DateTime?                   @db.DateTime(0)
+  resume_file  String                      @default("") @db.VarChar(255)
+  resume_name  String                      @default("") @db.VarChar(255)
+  resume_size  Int                         @default(0)
+
+  @@index([created_at], map: "idx_created")
+  @@index([phone], map: "idx_phone")
+  @@index([status], map: "idx_status")
+}
+
+model registration_codes {
+  id         Int                       @id @default(autoincrement())
+  code       String                    @unique(map: "code") @db.VarChar(6)
+  status     registration_codes_status @default(unused)
+  created_by Int
+  used_by    Int?
+  created_at DateTime?                 @default(now()) @db.DateTime(0)
+  used_at    DateTime?                 @db.DateTime(0)
+  role_key   String                    @default("user") @db.VarChar(50)
+
+  @@index([code], map: "idx_code")
+  @@index([status], map: "idx_status")
+}
+
+model user_operations {
+  id             Int                          @id @default(autoincrement())
+  user_id        Int
+  session_token  String?                      @db.VarChar(64)
+  operation_type String                       @db.VarChar(50)
+  operation_data Json?
+  client_type    user_operations_client_type? @default(web)
+  ip_address     String?                      @db.VarChar(45)
+  created_at     DateTime?                    @default(now()) @db.DateTime(0)
+
+  @@index([created_at], map: "idx_created")
+  @@index([session_token], map: "idx_token")
+  @@index([user_id], map: "idx_user")
+}
+
+model user_sessions {
+  token      String    @id @db.VarChar(64)
+  user_id    Int
+  role       String    @default("user") @db.VarChar(32)
+  ip_address String?   @db.VarChar(45)
+  user_agent String?   @db.Text
+  created_at DateTime? @default(now()) @db.DateTime(0)
+  expires_at DateTime  @db.DateTime(0)
+
+  @@index([expires_at], map: "idx_expires")
+  @@index([user_id], map: "idx_user")
+}
+
+model users {
+  id            Int       @id @default(autoincrement())
+  username      String    @unique(map: "username") @db.VarChar(50)
+  password_hash String    @db.VarChar(255)
+  display_name  String?   @db.VarChar(100)
+  role          String    @default("user") @db.VarChar(32)
+  last_login_at DateTime? @db.DateTime(0)
+  last_login_ip String?   @db.VarChar(45)
+  created_at    DateTime? @default(now()) @db.DateTime(0)
+
+  @@index([role], map: "idx_role")
+  @@index([username], map: "idx_username")
+}
+
+enum registration_codes_status {
+  unused
+  used
+  disabled
+}
+
+enum user_operations_client_type {
+  web
+  desktop
+  mobile
+}
+
+enum person_registrations_status {
+  pending
+  processed
+  ignored
+}

@@ -1,0 +1,53 @@
+import type { PropsWithChildren } from 'react';
+import { ScrollViewStyleReset } from 'expo-router/html';
+
+/**
+ * Web 静态导出的 HTML 外壳（`npx expo export` 时对每个路由生效）
+ * ------------------------------------------------------------------
+ * 没有这个文件时，导出的 HTML **完全没有 <title>**，浏览器标签页 / 分享卡片
+ * 会退化成链接本身（微信里就显示「连接」）。这里统一补上：
+ *  - <title> 与 og:title：浏览器标签、微信/QQ 分享卡片标题
+ *  - lang="zh-CN"：避免被当成英文页面（影响中文断行与字体回退）
+ *  - theme-color：手机浏览器地址栏配色
+ *  - apple-mobile-web-app-*：iOS 添加到主屏时的名称与全屏样式
+ *
+ * ⚠️ 只在导出/首屏（服务端）执行，不能使用 hooks 或浏览器 API。
+ */
+export default function Root({ children }: PropsWithChildren) {
+  const title = '菇事通 · 移动端';
+  const desc = '壹朵蘑菇·菇事通移动工作台：员工出勤与生产数据查询。';
+
+  return (
+    <html lang="zh-CN">
+      <head>
+        <meta charSet="utf-8" />
+        <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover"
+        />
+        <title>{title}</title>
+        <meta name="description" content={desc} />
+        <meta name="theme-color" content="#006BD6" />
+
+        {/* 分享卡片 */}
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="菇事通" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={desc} />
+        <meta name="twitter:card" content="summary" />
+        <meta name="twitter:title" content={title} />
+        <meta name="twitter:description" content={desc} />
+
+        {/* iOS 添加到主屏 */}
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-title" content="菇事通" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+        <meta name="format-detection" content="telephone=no" />
+
+        <ScrollViewStyleReset />
+      </head>
+      <body>{children}</body>
+    </html>
+  );
+}

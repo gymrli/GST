@@ -1,0 +1,102 @@
+.tab-content {
+  padding-bottom: calc(58px + env(safe-area-inset-bottom));
+}
+
+/* 员工端「构建中」占位（2026-11-25） */
+.coming-soon {
+  margin: 16px;
+  padding: 34px 20px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.coming-soon-pill {
+  font-size: 10.5px;
+  color: #006bd6;
+  background: #e6f1fc;
+  border-radius: 999px;
+  padding: 3px 10px;
+  margin-bottom: 10px;
+}
+
+.coming-soon-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.coming-soon-text {
+  font-size: 12.5px;
+  color: #6b7280;
+  margin-top: 8px;
+}
+
+.coming-soon-note {
+  font-size: 11.5px;
+  color: #9ca3af;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+.coming-soon-btn {
+  margin-top: 16px;
+  padding: 8px 18px;
+  background: #e6f1fc;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #006bd6;
+}
+
+.boot-tip {
+  display: block;
+  text-align: center;
+  padding-top: 120px;
+  font-size: 12.5px;
+  color: #6b7280;
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(58px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fff;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  max-width: 480px;
+  margin: 0 auto;
+  z-index: 100;
+}
+
+.tabbar-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: #9ca3af;
+}
+
+.tabbar-item.on {
+  color: #006bd6;
+}
+
+.tabbar-icon {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.tabbar-label {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: inherit;
+}

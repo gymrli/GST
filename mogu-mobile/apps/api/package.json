@@ -1,0 +1,35 @@
+{
+  "name": "@mogu/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "菇事通移动端后端（NestJS + Prisma）",
+  "scripts": {
+    "dev": "ts-node src/main.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "db:pull": "prisma db pull",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push"
+  },
+  "dependencies": {
+    "@mogu/shared": "file:../../packages/shared",
+    "@nestjs/common": "^11.2.11",
+    "@nestjs/config": "^12.1.1",
+    "@nestjs/core": "^11.2.11",
+    "@nestjs/jwt": "^12.0.5",
+    "@nestjs/platform-express": "^11.2.11",
+    "@prisma/client": "^6.19.3",
+    "bcryptjs": "^3.0.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.2",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.18.0",
+    "prisma": "^6.19.3",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.9.3"
+  }
+}
