@@ -34,7 +34,12 @@ const MARK = '<!--mogu-head-->';
  * 图片实体在 apps/app/public/share-icon.png（512×512、白底、约 17KB），
  * 随 export 原样落到产物根目录，因此地址随导出目录（/app-os 或 /app-mobile）变化。
  */
-const SITE = 'https://cqjxsc.tailf71302.ts.net';
+/**
+ * 2026-12-30 修正：原来的 `https://cqjxsc.tailf71302.ts.net` 是 Tailscale Funnel 临时域名，
+ * 已停用解析 → og:image / favicon 全部抓不到，微信分享卡片 logo 显示空白、标签页也没有图标。
+ * 现改用云服务器主域名 `https://liyuancan.cn`（nginx 静态根 /opt/nginx/html，/app-mobile/ 即本产物）。
+ */
+const SITE = 'https://liyuancan.cn';
 /**
  * 2026-11-25 收敛：线上只剩 /app-mobile/ 一个入口，产物目录固定叫 `dist`。
  * 所以默认就是 /app-mobile，只有明确传 app-os 目录时才按 /app-os 处理
@@ -46,8 +51,12 @@ const OG_IMAGE = `${SITE}${basePath}/share-icon.png`;
 const HEAD = `${MARK}<title>${TITLE}</title>
 <meta name="description" content="${DESC}"/>
 <meta name="theme-color" content="#006BD6"/>
-<link rel="icon" type="image/png" href="${OG_IMAGE}"/>
-<link rel="apple-touch-icon" href="${OG_IMAGE}"/>
+<link rel="icon" href="${SITE}${basePath}/favicon.ico" sizes="any"/>
+<link rel="icon" type="image/png" sizes="32x32" href="${SITE}${basePath}/favicon-32.png"/>
+<link rel="icon" type="image/png" sizes="64x64" href="${SITE}${basePath}/favicon-64.png"/>
+<link rel="apple-touch-icon" sizes="180x180" href="${SITE}${basePath}/apple-touch-icon.png"/>
+<link rel="mask-icon" href="${SITE}${basePath}/favicon-64.png" color="#006BD6"/>
+<link rel="shortcut icon" href="${SITE}${basePath}/favicon.ico"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta property="og:type" content="website"/>
 <meta property="og:site_name" content="菇事通"/>
