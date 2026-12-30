@@ -1,7 +1,7 @@
 # AI 代码交接文件（AI_HANDOVER）
 
 > 交接给后续接手的 AI / 开发者。每轮迭代末尾追加一节，写清「做了什么、逻辑隐患、建议修复」。
-> 最近更新：2026-12-30（手机前后端重新部署 + 自定义分区名称修复 + 微信分享卡片缩略图问题排查结论（未解决/已搁置），详见文末「2026-12-30」节；同日另有 0.3.169 发布记录）
+> 最近更新：2026-12-30（0.3.170 发布：喷水 1 位小数 / 计时天数去重 / 非计件计时口径；同日另有 0.3.169 发布记录与手机端部署记录）
 > 权威副本（含完整「AI 交付清单 / 需求对照表 / 风险建议」）：
 > `E:\工作台源码\优化提示词记录\壹朵蘑菇办公系统项目AI全栈优化交接文档.md`
 
@@ -1214,3 +1214,28 @@ nginx 只监听 `10.8.0.1:80`（Tailscale Funnel），本机 `127.0.0.1:80` 不�
   2. 或换产品做法：分享时发「文字 + 链接」或附 `share-cover.jpg` 图片。
 - 经验教训：**不要在 `<body>` 里注入隐藏/缩放元素企图骗过微信抓图**——各版本客户端判定不一致，可能让卡片整体退化；`React Native Web` 的 `<Image>` 输出的是 `background-image` 的 div，不是 `<img>`。
 
+
+---
+
+## 2026-12-30 0.3.170 发布（喷水 1 位小数 / 计时天数去重 / 非计件计时口径）
+
+### A. 本版内容
+1. 阶段计件-第三阶段：产量 1 位小数岗位由「洗库」改为「喷水」（`isPhase3OneDecimalPosition` 判定 `includes('喷水')`）；输入、小组均分、单日重算、全月重算与文案统一。
+2. 总工资核算：计件员工无产量出勤日不再同时计入「鹿茸菇计时出勤（天）」（`lingguTimedDays = lingguTimedDaysBase`，只保留计时小时/金额，金额不变）。
+3. 总工资核算：当日有计件（有产量/计件工资）时，人工录入的非计件计时小时照常按 13 元/小时计薪（`nonPieceCovered` 排除有计件日；行新增 `nonPieceSkippedDays` 供面板/导出同口径）。
+4. 非计件计时金额改按界面显示的 1 位小数小时计算（`r2(nonPieceHours * 13)`），消除 1.25h 显示 1.3h 但按 16.25 元算的偏差。
+
+### B. 版本、构建与哈希
+- `package.json` 0.3.169 → 0.3.170；`npm run typecheck`、`npx tsc -p tsconfig.electron.json`、`vite build`（buildAt `2026-12-30T15:04:31.967Z`，114 文件）通过；`electron-builder` 产出 `release/MushroomTool-V0.3.170.exe`（87,400,100 字节，sha256 `df78f10059663ac1ce8092c8aad5abb689188d582b2aaeff20b9b7668a159889`，blockmap 92,109 字节）。
+- 主进程 mainHash 未变（`4d1500f1031b1df2082401295ff739bec4db9a33a206ce987ffe6b1f2a503e80`）；网页热更新 buildId `145d1f5a6716d4facb118bd943b0eaca`，114 文件。
+- 配套产出：`E:/git/0.3.170工资核算自查表.xlsx`（20 条核算自查项 + 结果下拉/条件格式/汇总公式）。
+
+### C. 部署
+- 桌面端：`node scripts/release.mjs cloud` → `app_versions` 新增 id=34 / version_code=3170 / is_published=1（file_hash 与安装包一致）；scp blockmap 到 `/opt/nginx/html/updates/`，`downloads/MushroomTool-V0.3.170.exe` 软链、`downloads/latest.yml` 同步。
+- 网页端：dist 打包上传覆盖 `/opt/nginx/html/mogu`（保留历史残留文件），`version.json` = 0.3.170；`updates/web/latest.json` 与 `downloads/web/latest.json` 重建为 114 文件版本，新资源按 sha256 写入两侧 `web/files/`（copied=172）。
+- 备份点：`/opt/_release_backup/20261230-232542/`（latest.yml、manifest、web latest.json、mogu/version.json、app_versions 最近 5 条）；web 清单另有 `*.bak-20261230-232551`。
+
+### D. 公网验证
+- `mogu/version.json`、`updates+downloads/latest.yml`、`manifest/latest.json`（version + platforms.windows.latest_version + download_url）、两侧 `web/latest.json` 均为 0.3.170；web 两侧 buildId 一致、114 文件。
+- 安装包 HEAD 200 / 长度 87,400,100，`downloads` 软链 200，blockmap 200；`/api/health` ok；入口 `assets/js/index-11UwgKJV.js` 200。
+- ⚠️ `manifest/latest.json` 顶层旧字段 `exe/size/download_url/updated_at` 仍为历史遗留（后端只合并 `platforms.windows`），业务读取 `platforms.windows` 正常。
