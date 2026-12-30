@@ -41,6 +41,18 @@ logs/
 _backup/
 *.traineddata
 
+# Android 原生工程本地配置与构建产物
+local.properties
+*.keystore
+!debug.keystore
+.gradle/
+.cxx/
+mogu-mobile/apps/app/android/.gradle/
+mogu-mobile/apps/app/android/app/build/
+mogu-mobile/apps/app/android/build/
+build-rn.log
+codegen.log
+
 # 工具与编辑器本地状态
 .screenshots/
 .trae/

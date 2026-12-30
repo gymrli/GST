@@ -1,0 +1,16 @@
+*.jks
+*.keystore
+android/app/keystore.properties
+prebuild*.txt
+r1.txt
+r2.txt
+r3.txt
+ext-out.txt
+ext.txt
+_grep.txt
+find1.cjs
+ext-test.cjs
+run-prebuild.bat
+_extract-test.cjs
+result.txt
+prebuild.log
