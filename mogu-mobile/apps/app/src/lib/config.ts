@@ -4,11 +4,14 @@ const isWeb = Platform.OS === 'web';
 const DEV = typeof __DEV__ !== 'undefined' ? __DEV__ : false;
 
 /**
- * 后端地址（2026-12-10 切换为自有域名 api.liyuancan.cn）
- *  - 原生 App：统一走公网 api 子域，避免换机/换网后私网地址不可达
+ * 后端地址
+ *  - 原生 App：主域 https://liyuancan.cn/mapi（2026-12-31 回退。api.liyuancan.cn 子域在部分网络下
+ *    TLS 握手被 RST，App 报「无法连接服务器」；主域与手机网页 https://liyuancan.cn/app-mobile/ 同源同入口）
  *  - Web：开发直连本机 3100，生产走同域 /mapi（nginx 反代，自动跟随当前域名）
+ *  - api.liyuancan.cn 保留为兜底候选（API_BASE_CANDIDATES）
  */
-const FUNNEL_MAPI = 'https://api.liyuancan.cn/mapi';
+const FUNNEL_MAPI = 'https://liyuancan.cn/mapi';
+const FALLBACK_MAPI = 'https://api.liyuancan.cn/mapi';
 
 export const API_BASE =
   process.env.EXPO_PUBLIC_API_BASE ||
@@ -28,7 +31,7 @@ export const API_BASE_CANDIDATES: string[] = process.env.EXPO_PUBLIC_API_BASE
   ? [process.env.EXPO_PUBLIC_API_BASE]
   : isWeb
     ? [API_BASE]
-    : [FUNNEL_MAPI];
+    : [FUNNEL_MAPI, FALLBACK_MAPI];
 
 /**
  * 电脑端主系统后端（意见箱等跨端功能）。
@@ -40,7 +43,7 @@ export const DESKTOP_API_BASE =
     ? DEV
       ? 'http://127.0.0.1:3000/api'
       : '/api'
-    : 'https://api.liyuancan.cn/api');
+    : 'https://liyuancan.cn/api');
 
 export const APP_VERSION = '0.1.26';
 export const APP_TITLE = '壹朵蘑菇·菇事通·鹿茸菇';
