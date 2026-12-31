@@ -2,7 +2,6 @@ import React, { useEffect } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { WebView } from 'react-native-webview';
 import { AuthProvider } from '../src/context/AuthContext';
 import { ThemeProvider, useTheme } from '../src/context/ThemeContext';
 import { colors } from '../src/lib/theme';
@@ -70,28 +69,6 @@ export default function RootLayout() {
   useEffect(() => {
     registerServiceWorker();
   }, []);
-
-  // 2026-12-31：安卓原生端改为 WebView 壳，直接加载手机网页版（浏览器同款 Chrome TLS 栈）。
-  // 原因：当前网络只放行带后量子混合密钥交换（X25519MLKEM768）的 TLS ClientHello（Chrome/OpenSSL3.5 默认带），
-  // App 内置 OkHttp 的 hello 在握手阶段会被中间设备伪造 RST（详见 docs/android-apk-build.md）。
-  if (Platform.OS === 'android') {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#F4F6FA' }}>
-        <StatusBar style="dark" />
-        <WebView
-          source={{ uri: 'https://liyuancan.cn/app-mobile/login' }}
-          style={{ flex: 1 }}
-          javaScriptEnabled
-          domStorageEnabled
-          sharedCookiesEnabled
-          thirdPartyCookiesEnabled
-          allowsInlineMediaPlayback
-          pullToRefreshEnabled
-          setSupportMultipleWindows={false}
-        />
-      </View>
-    );
-  }
 
   return (
     <AuthProvider>
