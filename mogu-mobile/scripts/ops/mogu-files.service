@@ -1,0 +1,14 @@
+[Unit]
+Description=Mogu File Browser (lightweight web file manager)
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/filebrowser -d /opt/filebrowser/filebrowser.db -r / -a 127.0.0.1 -p 8085 -b /files
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

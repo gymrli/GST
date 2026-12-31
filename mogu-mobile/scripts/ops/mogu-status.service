@@ -1,0 +1,16 @@
+[Unit]
+Description=Mogu ops status dashboard (lightweight monitoring)
+After=network.target mysql.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/mogu-tools
+ExecStart=/usr/bin/node /opt/mogu-tools/status-server.js
+Restart=always
+RestartSec=3
+Environment=NODE_ENV=production
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
