@@ -333,7 +333,19 @@ robocopy dist "D:\nginx\html\mogu-h5" /MIR
 
 依赖安装必须带 `--legacy-peer-deps`（已写入根 `.npmrc`）。国内网络请走 `registry.npmmirror.com`——实测比官方源快约 30 倍。
 
-### 6.3 Android APK（EAS）
+### 6.3 Android APK
+
+**本地构建（2026-12-31 起，主路径）**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File E:\git\apk-env\build-apk.ps1
+```
+
+产物在 `output/apk/gushitong-v<versionName>-release.apk`（当前 1.1.0，arm64-v8a，V2 签名）。
+环境要求、**7 个踩过的坑**与复现清单见 [`docs/android-apk-build.md`](docs/android-apk-build.md)——
+动手前先看那份文档的红线（中文路径 / Windows 260 / optional peer / keystore）。
+
+**EAS 云构建（保留备用）**
 
 ```bash
 cd apps/app
