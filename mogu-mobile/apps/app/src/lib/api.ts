@@ -79,20 +79,33 @@ export async function request<T>(path: string, options: ReqOptions = {}): Promis
       signal: controller.signal,
     };
 
+    // 2026-12-31：线上存在间歇性 TLS 握手被重置（抓包实证：手机连上、服务器回证书后连接被 RST；
+    // 同一分钟再试就能成功）。单次成功率不高 → 网络错误时换候选 + 退避重试，最多 6 次。
+    const ATTEMPTS = 6;
     let base = await ensureBase();
-    let res: Response;
-    try {
-      res = await fetch(`${base}${path}`, init);
-    } catch (netErr: any) {
-      // 快通道断开（VPN 掉线等）→ 换下一个候选重试一次
-      if (netErr?.name === 'AbortError') throw netErr;
-      const alt = API_BASE_CANDIDATES.find((b) => b !== base);
-      if (!alt) throw netErr;
-      base = alt;
-      activeBase = alt;
-      baseResolved = true;
-      res = await fetch(`${base}${path}`, init);
+    let res: Response | undefined;
+    let lastErr: any;
+    for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+      try {
+        res = await fetch(`${base}${path}`, init);
+        break;
+      } catch (netErr: any) {
+        if (netErr?.name === 'AbortError') throw netErr;
+        lastErr = netErr;
+        // 换候选（主域 <-> api 子域 轮换），并更新当前基址
+        const alt = API_BASE_CANDIDATES.find((b) => b !== base);
+        if (alt) {
+          base = alt;
+          activeBase = alt;
+          baseResolved = true;
+        }
+        // 退避 200ms → 400 → 600 → 800 → 1000
+        if (attempt < ATTEMPTS - 1) {
+          await new Promise((r) => setTimeout(r, Math.min(200 * (attempt + 1), 1000)));
+        }
+      }
     }
+    if (!res) throw lastErr;
 
     let json: any = null;
     try {

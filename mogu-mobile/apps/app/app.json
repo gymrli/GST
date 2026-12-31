@@ -2,7 +2,7 @@
   "expo": {
     "name": "菇事通",
     "slug": "mogu-mobile",
-    "version": "1.1.1",
+    "version": "1.1.2",
     "platforms": ["android", "web"],
     "orientation": "portrait",
     "scheme": "mogumobile",
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "cn.liyuancan.gst",
-      "versionCode": 4,
+      "versionCode": 5,
       "softwareKeyboardLayoutMode": "resize",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
